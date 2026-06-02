@@ -1,0 +1,73 @@
+// ========== 用户 ==========
+export interface User {
+  id: number
+  username: string
+  password?: string
+  nickname: string
+  avatar: string | null
+  createTime: string
+  updateTime: string
+}
+
+export interface LoginDTO {
+  username: string
+  password: string
+}
+
+export interface RegisterDTO {
+  username: string
+  password: string
+}
+
+// ========== 笔记 ==========
+export interface Note {
+  id: number
+  userId: number
+  title: string
+  content: string
+  images: string
+  likeCount: number
+  status: number
+  createTime: string
+  updateTime: string
+  // 详情页扩展字段
+  nickname?: string
+  avatar?: string | null
+}
+
+export interface NoteCreateDTO {
+  title: string
+  content: string
+  images: string
+}
+
+// ========== 评论 ==========
+export interface Comment {
+  id: number
+  noteId: number
+  userId: number
+  content: string
+  parentId: number
+  status: number
+  createTime: string
+  nickname: string
+  avatar: string | null
+  replies: Comment[] | null
+}
+
+export interface CommentCreateDTO {
+  noteId: number
+  content: string
+  parentId: number
+}
+
+// ========== 点赞 ==========
+export interface LikeStatus {
+  liked: boolean
+}
+
+// ========== 分页 ==========
+export interface PageResult<T> {
+  total: number
+  list: T[]
+}
