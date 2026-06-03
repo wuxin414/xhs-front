@@ -194,28 +194,47 @@ export default function FollowList() {
                 </div>
               </div>
 
-              {/* 关注按钮 */}
-              <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  handleToggleFollow(user.id, index)
-                }}
-                style={{
-                  flexShrink: 0,
-                  marginLeft: 12,
-                  padding: '6px 18px',
-                  borderRadius: 18,
-                  border: user.followed ? '1px solid var(--border)' : 'none',
-                  background: user.followed ? '#fff' : 'var(--primary)',
-                  color: user.followed ? 'var(--text-secondary)' : '#fff',
-                  fontSize: 13,
-                  fontWeight: 500,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {user.followed ? (isFollowing ? '已关注' : '回关') : '关注'}
-              </button>
+              {/* 关注按钮 + 私信按钮 */}
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexShrink: 0, marginLeft: 12 }}>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    navigate(`/chat/${user.id}`, { state: { nickname: user.nickname, avatar: user.avatar } })
+                  }}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: 18,
+                    border: '1px solid var(--border)',
+                    background: '#fff',
+                    color: 'var(--text)',
+                    fontSize: 13,
+                    fontWeight: 500,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  私信
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    handleToggleFollow(user.id, index)
+                  }}
+                  style={{
+                    padding: '6px 18px',
+                    borderRadius: 18,
+                    border: user.followed ? '1px solid var(--border)' : 'none',
+                    background: user.followed ? '#fff' : 'var(--primary)',
+                    color: user.followed ? 'var(--text-secondary)' : '#fff',
+                    fontSize: 13,
+                    fontWeight: 500,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {user.followed ? (isFollowing ? '已关注' : '回关') : '关注'}
+                </button>
+              </div>
             </div>
           ))
         )}

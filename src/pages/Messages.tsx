@@ -1,4 +1,8 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { getSessions, getImageUrl } from '../api'
+import type { ChatSession } from '../types'
+import Toast from '../components/Toast'
 
 // 消息分类图标
 const LikeHeartIcon = () => (
@@ -22,76 +26,75 @@ const CommentIcon = () => (
   </svg>
 )
 
-// 活动消息图标
-const ActivityIcon = () => (
-  <div style={{
-    width: '100%',
-    height: '100%',
-    borderRadius: '50%',
-    background: '#e8f3ff',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-  }}>
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="#1890ff" stroke="none">
-      <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" opacity="0"/>
-      <rect x="3" y="3" width="18" height="18" rx="4" fill="#1890ff" />
-      <text x="12" y="17" textAnchor="middle" fill="#fff" fontSize="14" fontWeight="600">活</text>
-    </svg>
-  </div>
+// 聊天图标
+const ChatIcon = () => (
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#722ed1" strokeWidth="1.8">
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+  </svg>
 )
 
-// 模拟数据
-const notifications = [
-  {
-    id: 1,
-    username: '活动消息',
-    preview: '来杭州甜番站划船逛水市，尝点甜头！',
-    time: '2025-10-07',
-    unread: true,
-    isActivity: true,
-  },
-  {
-    id: 2,
-    username: 'ZS1236',
-    preview: '我们已相互关注，开始聊天吧 🐱',
-    time: '2025-08-14',
-    unread: false,
-    isActivity: false,
-  },
-  {
-    id: 3,
-    username: '葉',
-    preview: '[链接]冒险者@葉请求与你同行！',
-    time: '2025-07-18',
-    unread: false,
-    isActivity: false,
-  },
-]
-
-const recommendUsers = [
-  { name: '1.', desc: '1个共同好友' },
-  { name: '彼岸之声', desc: '1个共同好友' },
-  { name: '佐罗', desc: '你可能认识' },
-  { name: '小C有点平', desc: '你常看的人' },
-  { name: '煜漫社', desc: '你常看的人' },
-  { name: '李佳琦Austin', desc: '', verified: true },
-]
-
-const colors = [
-  ['#ffecd2', '#fcb69f'],
-  ['#a1c4fd', '#c2e9fb'],
-  ['#d299c2', '#fef9d7'],
-  ['#89f7fe', '#66a6ff'],
-  ['#fbc2eb', '#a6c1ee'],
-  ['#84fab0', '#8fd3f4'],
-]
-
 export default function Messages() {
-  const [showRecs, setShowRecs] = useState(true)
+  const navigate = useNavigate()
+  const [sessions, setSessions] = useState<ChatSession[]>([])
+  const [loading, setLoading] = useState(true)
+  const [toast, setToast] = useState('')
+
+  const token = localStorage.getItem('token')
+
+  const loadSessions = () => {
+    if (!token) return
+    setLoading(true)
+    getSessions()
+      .then(res => {
+        setSessions(res.data.data || [])
+      })
+      .catch(() => {
+        setToast('加载失败')
+      })
+      .finally(() => setLoading(false))
+  }
+
+  useEffect(() => {
+    loadSessions()
+  }, [token])
+
+  // 格式化时间
+  const formatTime = (timeStr: string) => {
+    if (!timeStr) return ''
+    const date = new Date(timeStr)
+    const now = new Date()
+    const diff = now.getTime() - date.getTime()
+    const days = Math.floor(diff / 86400000)
+    if (days === 0) {
+      const hours = Math.floor(diff / 3600000)
+      if (hours === 0) {
+        const minutes = Math.floor(diff / 60000)
+        return minutes < 1 ? '刚刚' : `${minutes}分钟前`
+      }
+      return `${hours}小时前`
+    }
+    if (days === 1) return '昨天'
+    if (days < 7) return `${days}天前`
+    return date.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' })
+  }
+
+  if (!token) {
+    return (
+      <div className="auth-page">
+        {toast && <Toast message={toast} onClose={() => setToast('')} />}
+        <div style={{ textAlign: 'center', paddingTop: 40 }}>
+          <p style={{ fontSize: 16, color: 'var(--text)', marginBottom: 6 }}>登录后可查看消息</p>
+          <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 32 }}>登录后与朋友互动聊天</p>
+          <button className="btn btn-primary btn-block" onClick={() => navigate('/login')}>登录 / 注册</button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div style={{ background: 'var(--body-bg)', minHeight: '100%' }}>
+      {toast && <Toast message={toast} onClose={() => setToast('')} />}
+
       {/* ===== 消息分类 ===== */}
       <div className="msg-category-grid">
         <div className="msg-category-item">
@@ -116,68 +119,80 @@ export default function Messages() {
         </div>
       </div>
 
-      {/* ===== 通知列表 ===== */}
-      <div className="msg-list">
-        {notifications.map((item) => (
-          <div key={item.id} className="msg-list-item">
-            <div className="msg-avatar" style={{
-              background: item.isActivity ? undefined : undefined,
-              color: item.isActivity ? undefined : undefined,
-              padding: 0,
-            }}>
-              {item.isActivity ? (
-                <ActivityIcon />
-              ) : (
-                (item.username)[0]
-              )}
-            </div>
-            <div className="msg-body">
-              <div className="msg-user-row">
-                <span className="msg-username">{item.username}</span>
-                <span className="msg-time">{item.time}</span>
-              </div>
-              <div className="msg-preview">{item.preview}</div>
-            </div>
-            {item.unread && <div className="msg-unread-dot" />}
-          </div>
-        ))}
+      {/* ===== 私信会话列表 ===== */}
+      <div className="msg-section-header">
+        <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <ChatIcon />
+          私信
+        </span>
       </div>
 
-      {/* ===== 推荐关注 ===== */}
-      {showRecs && (
-        <>
-          <div className="msg-section-header">
-            <span>你可能感兴趣的人 ⓘ</span>
-            <span className="msg-close-link" onClick={() => setShowRecs(false)}>关闭</span>
+      <div className="msg-list" style={{ paddingBottom: 80 }}>
+        {loading ? (
+          <div className="loading-spinner" style={{ padding: 40 }}>
+            <div className="spinner" />
           </div>
-
-          <div style={{ background: 'var(--white)', paddingBottom: 80 }}>
-            {recommendUsers.map((user, i) => (
-              <div key={i} className="recommend-item">
-                <div className="msg-avatar" style={{
-                  background: `linear-gradient(${colors[i % colors.length].join(',')})`,
-                }}>
-                  {(user.name)[0]}
-                </div>
-                <div className="recommend-info">
-                  <div className="recommend-rank">
-                    {user.name}
-                    {user.verified && (
-                      <svg viewBox="0 0 24 24" width="13" height="13" fill="#1890ff" stroke="none" style={{ marginLeft: 2 }}>
-                        <circle cx="12" cy="12" r="11" fill="#1890ff"/>
-                        <polyline points="8,12 11,15 16,8" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                      </svg>
-                    )}
-                  </div>
-                  <div className="recommend-desc">{user.desc}</div>
-                </div>
-                <button className="follow-btn">关注</button>
-                <span className="follow-dismiss">×</span>
+        ) : sessions.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '40px 16px', color: 'var(--text-secondary)', fontSize: 14 }}>
+            <div style={{ fontSize: 48, marginBottom: 12 }}>💬</div>
+            <div>暂无聊天消息</div>
+            <div style={{ fontSize: 12, marginTop: 6, color: 'var(--text-light)' }}>去浏览笔记，与其他用户互动吧</div>
+          </div>
+        ) : (
+          sessions.map((session) => (
+            <div
+              key={session.userId}
+              className="msg-list-item"
+              onClick={() => navigate(`/chat/${session.userId}`, { state: { nickname: session.nickname, avatar: session.avatar } })}
+            >
+              <div className="msg-avatar" style={{ overflow: 'hidden', padding: 0 }}>
+                {session.avatar ? (
+                  <img
+                    src={getImageUrl(session.avatar)}
+                    alt=""
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).style.display = 'none'
+                      const parent = (e.target as HTMLImageElement).parentElement
+                      if (parent) {
+                        parent.style.display = 'flex'
+                        parent.style.alignItems = 'center'
+                        parent.style.justifyContent = 'center'
+                        parent.style.fontSize = '15px'
+                        parent.style.color = '#999'
+                        parent.style.fontWeight = '600'
+                        parent.style.background = '#e8e8e8'
+                        parent.textContent = session.nickname?.charAt(0)?.toUpperCase() || 'U'
+                      }
+                    }}
+                  />
+                ) : (
+                  session.nickname?.charAt(0)?.toUpperCase() || 'U'
+                )}
               </div>
-            ))}
-          </div>
-        </>
-      )}
+              <div className="msg-body">
+                <div className="msg-user-row">
+                  <span className="msg-username">{session.nickname || `用户${session.userId}`}</span>
+                  <span className="msg-time">{formatTime(session.lastTime)}</span>
+                </div>
+                <div className="msg-preview">{session.lastMessage || '(无消息)'}</div>
+              </div>
+              {session.unreadCount > 0 && (
+                <div style={{
+                  minWidth: 18, height: 18, borderRadius: 9,
+                  background: 'var(--primary)', color: '#fff',
+                  fontSize: 11, fontWeight: 600,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  padding: '0 5px',
+                  flexShrink: 0,
+                }}>
+                  {session.unreadCount > 99 ? '99+' : session.unreadCount}
+                </div>
+              )}
+            </div>
+          ))
+        )}
+      </div>
     </div>
   )
 }

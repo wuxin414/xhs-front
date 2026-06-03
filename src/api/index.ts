@@ -17,6 +17,9 @@ import type {
   FavoriteStatus,
   FollowStatus,
   FollowUser,
+  ChatSession,
+  MessageItem,
+  SendMessageDTO,
 } from '../types'
 
 // ==================== 用户模块 ====================
@@ -254,4 +257,28 @@ export function getMyHistory(page = 1, size = 10) {
   return request.get<ApiResponse<PageResult<Note>>>('/history/my-list', {
     params: { page, size },
   })
+}
+
+// ==================== 消息模块 ====================
+
+/** 获取会话列表（消息首页） */
+export function getSessions() {
+  return request.get<ApiResponse<ChatSession[]>>('/message/sessions')
+}
+
+/** 获取与某用户的聊天记录 */
+export function getChatMessages(partnerId: number, page = 1, size = 50) {
+  return request.get<ApiResponse<MessageItem[]>>(`/message/chat/${partnerId}`, {
+    params: { page, size },
+  })
+}
+
+/** 发送一条私信 */
+export function sendMessage(data: SendMessageDTO) {
+  return request.post<ApiResponse<MessageItem>>('/message/send', data)
+}
+
+/** 标记与某用户的会话为已读 */
+export function markMessagesRead(partnerId: number) {
+  return request.post<ApiResponse<null>>(`/message/read/${partnerId}`)
 }

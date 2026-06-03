@@ -353,25 +353,47 @@ export default function NoteDetail() {
               {formatTime(note.createTime)}
             </div>
           </div>
-          {/* 关注按钮 - 不关注自己 */}
+          {/* 关注按钮 + 发私信 - 不显示给自己 */}
           {isLoggedIn && currentUser && currentUser.id !== note.userId && (
-            <button
-              onClick={handleToggleFollow}
-              className={followed ? 'follow-btn followed' : 'follow-btn'}
-              style={{
-                padding: '5px 16px',
-                borderRadius: 16,
-                fontSize: 13,
-                cursor: 'pointer',
-                border: followed ? '1px solid var(--border)' : '1px solid var(--primary)',
-                background: followed ? 'transparent' : 'var(--primary)',
-                color: followed ? 'var(--text-secondary)' : '#fff',
-                whiteSpace: 'nowrap',
-                flexShrink: 0,
-              }}
-            >
-              {followed ? '已关注' : '+ 关注'}
-            </button>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexShrink: 0 }}>
+              <button
+                onClick={() => navigate(`/chat/${note.userId}`, { state: { nickname: note.nickname, avatar: note.avatar } })}
+                style={{
+                  padding: '5px 12px',
+                  borderRadius: 16,
+                  fontSize: 13,
+                  cursor: 'pointer',
+                  border: '1px solid var(--border)',
+                  background: 'transparent',
+                  color: 'var(--text)',
+                  whiteSpace: 'nowrap',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 4,
+                }}
+              >
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+                私信
+              </button>
+              <button
+                onClick={handleToggleFollow}
+                className={followed ? 'follow-btn followed' : 'follow-btn'}
+                style={{
+                  padding: '5px 16px',
+                  borderRadius: 16,
+                  fontSize: 13,
+                  cursor: 'pointer',
+                  border: followed ? '1px solid var(--border)' : '1px solid var(--primary)',
+                  background: followed ? 'transparent' : 'var(--primary)',
+                  color: followed ? 'var(--text-secondary)' : '#fff',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {followed ? '已关注' : '+ 关注'}
+              </button>
+            </div>
           )}
         </div>
 

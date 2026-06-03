@@ -129,3 +129,34 @@ export interface PageResult<T> {
   total: number
   list: T[]
 }
+
+// ========== 消息 ==========
+/** 聊天会话（消息列表首页） */
+export interface ChatSession {
+  userId: number
+  nickname: string
+  avatar: string | null
+  lastMessage: string
+  lastTime: string
+  unreadCount: number
+}
+
+/** 单条消息 */
+export interface MessageItem {
+  id: number
+  senderId: number
+  receiverId: number
+  content: string
+  isRead: number
+  status: number
+  createTime: string
+  createTimeRaw: string
+  senderNickname: string
+  senderAvatar: string | null
+}
+
+/** 发送消息请求 */
+export interface SendMessageDTO {
+  receiverId: number
+  content: string
+}

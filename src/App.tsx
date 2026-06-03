@@ -14,6 +14,7 @@ import Market from './pages/Market'
 import Settings from './pages/Settings'
 import SwitchAccount from './pages/SwitchAccount'
 import FollowList from './pages/FollowList'
+import ChatDetail from './pages/ChatDetail'
 
 function App() {
   return (
@@ -35,6 +36,7 @@ function App() {
       <Route path="/switch-account" element={<SwitchAccount />} />
       <Route path="/following" element={<FollowList />} />
       <Route path="/followers" element={<FollowList />} />
+      <Route path="/chat/:userId" element={<ChatDetail />} />
     </Routes>
   )
 }
