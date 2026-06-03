@@ -67,7 +67,9 @@ export default function ChatDetail() {
     loadMessages()
 
     // 标记已读
-    markMessagesRead(partnerId).catch(() => {})
+    markMessagesRead(partnerId)
+      .then(() => window.dispatchEvent(new CustomEvent('refresh-unread')))
+      .catch(() => {})
   }, [partnerId, token])
 
   // 滚动到底部
@@ -83,7 +85,9 @@ export default function ChatDetail() {
         .then(res => {
           const list = res.data.data || []
           setMessages(list)
-          markMessagesRead(partnerId).catch(() => {})
+          markMessagesRead(partnerId)
+            .then(() => window.dispatchEvent(new CustomEvent('refresh-unread')))
+            .catch(() => {})
         })
         .catch(() => {})
     }, 5000)

@@ -46,7 +46,12 @@ export default function Messages() {
     setLoading(true)
     getSessions()
       .then(res => {
-        setSessions(res.data.data || [])
+        const list = res.data.data || []
+        setSessions(list)
+        const totalUnread = list.reduce((sum, s) => sum + (s.unreadCount || 0), 0)
+        if (totalUnread === 0) {
+          window.dispatchEvent(new CustomEvent('refresh-unread'))
+        }
       })
       .catch(() => {
         setToast('加载失败')

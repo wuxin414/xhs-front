@@ -1,6 +1,8 @@
+import { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
+import { getSessions } from '../api'
 
-// ========== 图标组件 ==========
+// ========== 图标组件（统一风格：激活时填充实色，非激活时描边） ==========
 const HomeIcon = ({ active }: { active: boolean }) => (
   <svg viewBox="0 0 24 24" fill={active ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2">
     <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
@@ -9,7 +11,7 @@ const HomeIcon = ({ active }: { active: boolean }) => (
 )
 
 const ShopIcon = ({ active }: { active: boolean }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+  <svg viewBox="0 0 24 24" fill={active ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2">
     <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
     <line x1="3" y1="6" x2="21" y2="6" />
     <path d="M16 10a4 4 0 0 1-8 0" />
@@ -24,22 +26,13 @@ const PlusIcon = () => (
 )
 
 const MsgIcon = ({ active }: { active: boolean }) => (
-  <svg viewBox="0 0 24 24" fill={active ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={active ? '0' : '2'}>
-    {active ? (
-      <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" />
-    ) : (
-      <>
-        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-        <circle cx="12" cy="10" r="1" fill="currentColor" />
-        <circle cx="8" cy="10" r="1" fill="currentColor" />
-        <circle cx="16" cy="10" r="1" fill="currentColor" />
-      </>
-    )}
+  <svg viewBox="0 0 24 24" fill={active ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2">
+    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
   </svg>
 )
 
 const UserIcon = ({ active }: { active: boolean }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+  <svg viewBox="0 0 24 24" fill={active ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2">
     <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
     <circle cx="12" cy="7" r="4" />
   </svg>
@@ -51,11 +44,37 @@ export default function BottomBar() {
   const location = useLocation()
   const path = location.pathname
 
+  const token = localStorage.getItem('token')
+  const [hasUnread, setHasUnread] = useState(false)
+
+  // 获取未读消息总数
+  const fetchUnreadCount = useCallback(() => {
+    if (!token) return
+    getSessions()
+      .then(res => {
+        const sessions = res.data.data || []
+        const totalUnread = sessions.reduce((sum, s) => sum + (s.unreadCount || 0), 0)
+        setHasUnread(totalUnread > 0)
+      })
+      .catch(() => {})
+  }, [token])
+
+  useEffect(() => {
+    fetchUnreadCount()
+  }, [fetchUnreadCount])
+
+  // 监听自定义事件，当其他组件（如 ChatDetail）标记已读后刷新红点状态
+  useEffect(() => {
+    const handleRefresh = () => fetchUnreadCount()
+    window.addEventListener('refresh-unread', handleRefresh)
+    return () => window.removeEventListener('refresh-unread', handleRefresh)
+  }, [fetchUnreadCount])
+
   const tabs = [
     { path: '/', label: '首页', Icon: HomeIcon },
     { path: '/market', label: '市集', Icon: ShopIcon },
     { path: '/publish', label: '', isPublish: true },
-    { path: '/messages', label: '消息', Icon: MsgIcon, hasDot: true },
+    { path: '/messages', label: '消息', Icon: MsgIcon, hasDot: hasUnread },
     { path: '/profile', label: '我', Icon: UserIcon },
   ]
 
