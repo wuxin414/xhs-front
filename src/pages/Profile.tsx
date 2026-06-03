@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { useNavigate, useLocation } from 'react-router-dom'
 import {
   getUserInfo,
   getUserStats,
@@ -61,6 +61,7 @@ const BackIcon = () => (
 
 export default function Profile() {
   const navigate = useNavigate()
+  const location = useLocation()
   const [user, setUser] = useState<User | null>(null)
   const [stats, setStats] = useState<UserStats>({ followingCount: 0, followerCount: 0, likedCount: 0 })
   const [loading, setLoading] = useState(true)
@@ -138,7 +139,13 @@ export default function Profile() {
         setPrivateCount(ns.privateCount)
         setCollectionCount(ns.collectionCount || 0)
 
-        setNotes(notesRes.data.data.list || [])
+        const noteList = notesRes.data.data.list || []
+        setNotes(noteList)
+
+        // 初始化加载点赞/收藏状态
+        if (noteList.length > 0) {
+          loadStatuses(noteList.map((n: Note) => n.id))
+        }
 
         // 加载合集列表
         getMyCollections().then(res => {
@@ -318,7 +325,7 @@ export default function Profile() {
   }
 
   // 批量查询点赞和收藏状态
-  const loadStatuses = async (noteIds: number[]) => {
+  const loadStatuses = useCallback(async (noteIds: number[]) => {
     if (!token || noteIds.length === 0) return
     try {
       const [likeResults, favResults] = await Promise.all([
@@ -336,7 +343,36 @@ export default function Profile() {
       setLikedIds(newLiked)
       setFavoritedIds(newFav)
     } catch {}
-  }
+  }, [token])
+
+  // 当从笔记详情返回时，刷新当前Tab的点赞/收藏状态
+  const prevPathRef = useRef(location.pathname)
+  useEffect(() => {
+    const prevPath = prevPathRef.current
+    prevPathRef.current = location.pathname
+
+    // 检测是否从 /note/:id 返回 /profile
+    if (location.pathname === '/profile' && prevPath.startsWith('/note/')) {
+      const refreshStatuses = () => {
+        let currentList: Note[] = []
+        if (activeTab === 'notes') {
+          currentList = notes
+        } else if (activeTab === 'favorites') {
+          currentList = favorites
+        } else if (activeTab === 'likes') {
+          currentList = likes
+        } else if (activeTab === 'history') {
+          currentList = history
+        }
+        if (currentList.length > 0) {
+          loadStatuses(currentList.map((n: Note) => n.id))
+        }
+      }
+      // 稍微延迟确保 API 端已更新
+      const timer = setTimeout(refreshStatuses, 200)
+      return () => clearTimeout(timer)
+    }
+  }, [location.pathname])
 
   // 点赞切换
   const handleToggleLike = async (e: React.MouseEvent, noteId: number, noteLikeCount: number) => {
