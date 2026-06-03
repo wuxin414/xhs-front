@@ -10,6 +10,8 @@ import EditProfile from './pages/EditProfile'
 import EditProfileLayout from './pages/EditProfileLayout'
 import Messages from './pages/Messages'
 import Search from './pages/Search'
+import Settings from './pages/Settings'
+import SwitchAccount from './pages/SwitchAccount'
 
 function App() {
   return (
@@ -24,8 +26,10 @@ function App() {
         <Route path="/messages" element={<Messages />} />
         <Route path="/search" element={<Search />} />
       </Route>
-      {/* 编辑资料页面有自定义顶部栏，不在 Layout 中 */}
+      {/* 编辑资料/设置页面有自定义顶部栏，不在 Layout 中 */}
       <Route path="/edit-profile" element={<EditProfileLayout />} />
+      <Route path="/settings" element={<Settings />} />
+      <Route path="/switch-account" element={<SwitchAccount />} />
     </Routes>
   )
 }

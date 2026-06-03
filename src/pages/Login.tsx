@@ -1,6 +1,7 @@
 import { useState, FormEvent } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { login, getUserInfo } from '../api'
+import { saveCurrentAccount } from './SwitchAccount'
 import Toast from '../components/Toast'
 
 export default function Login() {
@@ -26,6 +27,7 @@ export default function Login() {
       const userRes = await getUserInfo()
       const user = userRes.data.data
       localStorage.setItem('user', JSON.stringify(user))
+      saveCurrentAccount() // 保存到多账号列表
 
       setToast('登录成功')
       setTimeout(() => navigate('/'), 500)

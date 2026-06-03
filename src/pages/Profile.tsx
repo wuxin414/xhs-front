@@ -19,7 +19,6 @@ export default function Profile() {
   const [loading, setLoading] = useState(true)
   const [toast, setToast] = useState('')
   const [activeTab, setActiveTab] = useState<'notes' | 'favorites' | 'likes'>('notes')
-  const [showSettings, setShowSettings] = useState(false)
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
 
   const token = localStorage.getItem('token')
@@ -112,7 +111,7 @@ export default function Profile() {
         {/* 顶部导航栏：设置(左) + 编辑主页/扫码/分享(右) */}
         <div className="profile-top-nav">
           {/* 左上角设置图标 */}
-          <div className="profile-nav-icon" onClick={() => setShowSettings(!showSettings)}>
+          <div className="profile-nav-icon" onClick={() => navigate('/settings')}>
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="1.8">
               <circle cx="12" cy="12" r="3" />
               <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" />
@@ -257,40 +256,6 @@ export default function Profile() {
       </div>
 
 
-
-      {/* ===== 设置弹出面板 ===== */}
-      {showSettings && (
-        <>
-          <div
-            style={{
-              position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-              background: 'rgba(0,0,0,0.4)', zIndex: 998,
-            }}
-            onClick={() => setShowSettings(false)}
-          />
-          <div style={{
-            position: 'fixed', top: 50, right: 14, width: 260,
-            background: '#fff', borderRadius: 12,
-            boxShadow: '0 4px 24px rgba(0,0,0,0.12)',
-            zIndex: 999, overflow: 'hidden',
-          }}>
-            <div className="profile-menu-item" onClick={() => { navigate('/edit-profile'); setShowSettings(false) }} style={{ borderBottom: '1px solid var(--border)' }}>
-              <div className="profile-menu-left">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#666" strokeWidth="1.8"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
-                <span>编辑资料</span>
-              </div>
-              <svg className="profile-menu-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9 18 15 12 9 6" /></svg>
-            </div>
-            <div className="profile-menu-item" onClick={() => { handleLogout(); setShowSettings(false) }}>
-              <div className="profile-menu-left" style={{ color: 'var(--primary)' }}>
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
-                <span>退出登录</span>
-              </div>
-              <svg className="profile-menu-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--primary)" strokeWidth="2" style={{ opacity: 0.6 }}><polyline points="9 18 15 12 9 6" /></svg>
-            </div>
-          </div>
-        </>
-      )}
 
       {/* ===== 内容 Tab 栏 ===== */}
       <div className="content-tabs">

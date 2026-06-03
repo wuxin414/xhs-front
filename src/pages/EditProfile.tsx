@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { getUserInfo, updateProfile, uploadAvatar, getImageUrl } from '../api'
 import type { User } from '../types'
 import Toast from '../components/Toast'
+import { saveCurrentAccount } from './SwitchAccount'
 
 export default function EditProfile() {
   const navigate = useNavigate()
@@ -94,6 +95,8 @@ export default function EditProfile() {
         if (avatarUrl) parsed.avatar = avatarUrl
         localStorage.setItem('user', JSON.stringify(parsed))
       }
+      // 同步更新 xhs_accounts 中的头像和昵称，保持切换账号页面与个人资料一致
+      saveCurrentAccount()
       setToast('保存成功')
       setTimeout(() => navigate('/profile'), 600)
     } catch (err: unknown) {
