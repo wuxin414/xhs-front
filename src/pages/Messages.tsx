@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getSessions, getImageUrl } from '../api'
-import type { ChatSession } from '../types'
+import { getSessions, getNotificationUnread, getImageUrl } from '../api'
+import type { ChatSession, NotificationUnread } from '../types'
 import Toast from '../components/Toast'
+import NotificationList from './NotificationList'
+import type { NotificationType } from '../types'
 
 // 消息分类图标
 const LikeHeartIcon = () => (
@@ -33,13 +35,39 @@ const ChatIcon = () => (
   </svg>
 )
 
+// 通知分类配置
+const NOTIFY_CATEGORIES = [
+  { type: 1 as NotificationType, label: '赞和收藏', iconBg: '#fff0f0', Icon: LikeHeartIcon },
+  { type: 2 as NotificationType, label: '新增关注', iconBg: '#e8f3ff', Icon: FollowUserIcon },
+  { type: 3 as NotificationType, label: '评论和@', iconBg: '#f0ffe5', Icon: CommentIcon },
+]
+
 export default function Messages() {
   const navigate = useNavigate()
   const [sessions, setSessions] = useState<ChatSession[]>([])
   const [loading, setLoading] = useState(true)
   const [toast, setToast] = useState('')
 
+  // 通知相关状态
+  const [notifyUnread, setNotifyUnread] = useState<NotificationUnread>({
+    likeCount: 0, followCount: 0, commentCount: 0, totalCount: 0,
+  })
+  // 当前打开的通知子页面（null = 消息首页）
+  const [activeNotify, setActiveNotify] = useState<{ type: NotificationType; title: string } | null>(null)
+
   const token = localStorage.getItem('token')
+
+  // 加载未读通知数量
+  const loadNotifyUnread = () => {
+    if (!token) return
+    getNotificationUnread()
+      .then(res => {
+        if (res.data.data) {
+          setNotifyUnread(res.data.data)
+        }
+      })
+      .catch(() => {})
+  }
 
   const loadSessions = () => {
     if (!token) return
@@ -48,10 +76,6 @@ export default function Messages() {
       .then(res => {
         const list = res.data.data || []
         setSessions(list)
-        const totalUnread = list.reduce((sum, s) => sum + (s.unreadCount || 0), 0)
-        if (totalUnread === 0) {
-          window.dispatchEvent(new CustomEvent('refresh-unread'))
-        }
       })
       .catch(() => {
         setToast('加载失败')
@@ -61,7 +85,24 @@ export default function Messages() {
 
   useEffect(() => {
     loadSessions()
+    loadNotifyUnread()
   }, [token])
+
+  // 监听刷新事件
+  useEffect(() => {
+    const handleRefresh = () => loadNotifyUnread()
+    window.addEventListener('refresh-unread', handleRefresh)
+    return () => window.removeEventListener('refresh-unread', handleRefresh)
+  }, [token])
+
+  // 获取指定类型的未读数
+  const getUnreadCount = (type: NotificationType) => {
+    switch (type) {
+      case 1: return notifyUnread.likeCount
+      case 2: return notifyUnread.followCount
+      case 3: return notifyUnread.commentCount
+    }
+  }
 
   // 格式化时间
   const formatTime = (timeStr: string) => {
@@ -83,6 +124,20 @@ export default function Messages() {
     return date.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' })
   }
 
+  // 如果打开了通知子页面
+  if (activeNotify) {
+    return (
+      <NotificationList
+        type={activeNotify.type}
+        title={activeNotify.title}
+        onBack={() => {
+          setActiveNotify(null)
+          loadNotifyUnread()
+        }}
+      />
+    )
+  }
+
   if (!token) {
     return (
       <div className="auth-page">
@@ -102,29 +157,33 @@ export default function Messages() {
 
       {/* ===== 消息分类 ===== */}
       <div className="msg-category-grid">
-        <div className="msg-category-item">
-          <div className="msg-category-icon" style={{ background: '#fff0f0', position: 'relative' }}>
-            <LikeHeartIcon />
-            <span className="msg-category-dot" />
-          </div>
-          <span className="msg-category-label">赞和收藏</span>
-        </div>
-
-        <div className="msg-category-item">
-          <div className="msg-category-icon" style={{ background: '#e8f3ff', position: 'relative' }}>
-            <FollowUserIcon />
-            <span className="msg-category-dot" />
-          </div>
-          <span className="msg-category-label">新增关注</span>
-        </div>
-
-        <div className="msg-category-item">
-          <div className="msg-category-icon" style={{ background: '#f0ffe5', position: 'relative' }}>
-            <CommentIcon />
-            <span className="msg-category-dot" />
-          </div>
-          <span className="msg-category-label">评论和@</span>
-        </div>
+        {NOTIFY_CATEGORIES.map(cat => {
+          const unread = getUnreadCount(cat.type)
+          const { Icon } = cat
+          return (
+            <div
+              key={cat.type}
+              className="msg-category-item"
+              onClick={() => setActiveNotify({ type: cat.type, title: cat.label })}
+            >
+              <div className="msg-category-icon" style={{ background: cat.iconBg, position: 'relative' }}>
+                <Icon />
+                {unread > 0 && <span className="msg-category-dot" />}
+              </div>
+              <span className="msg-category-label">
+                {cat.label}
+                {unread > 0 && (
+                  <span style={{
+                    marginLeft: 4, fontSize: 11, fontWeight: 600,
+                    color: 'var(--primary)', verticalAlign: 'middle',
+                  }}>
+                    {unread > 99 ? '99+' : unread}
+                  </span>
+                )}
+              </span>
+            </div>
+          )
+        })}
       </div>
 
       {/* ===== 私信会话列表 ===== */}

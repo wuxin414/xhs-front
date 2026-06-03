@@ -160,3 +160,29 @@ export interface SendMessageDTO {
   receiverId: number
   content: string
 }
+
+// ========== 通知 ==========
+/** 通知类型: 1=赞和收藏, 2=新增关注, 3=评论和@ */
+export type NotificationType = 1 | 2 | 3
+
+/** 通知条目 */
+export interface NotificationItem {
+  id: number
+  type: NotificationType
+  senderId: number
+  senderNickname: string
+  senderAvatar: string | null
+  targetId: number | null
+  content: string
+  isRead: number
+  createTime: string
+  timeDesc?: string
+}
+
+/** 各分类未读通知数 */
+export interface NotificationUnread {
+  likeCount: number
+  followCount: number
+  commentCount: number
+  totalCount: number
+}

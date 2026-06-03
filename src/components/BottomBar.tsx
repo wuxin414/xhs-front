@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { getSessions } from '../api'
+import { getSessions, getNotificationUnread } from '../api'
 
 // ========== 图标组件（统一风格：激活时填充实色，非激活时描边） ==========
 const HomeIcon = ({ active }: { active: boolean }) => (
@@ -47,16 +47,20 @@ export default function BottomBar() {
   const token = localStorage.getItem('token')
   const [unreadCount, setUnreadCount] = useState(0)
 
-  // 获取未读消息总数
+  // 获取未读消息总数（私信未读 + 通知未读）
   const fetchUnreadCount = useCallback(() => {
     if (!token) return
-    getSessions()
-      .then(res => {
+    Promise.all([
+      getSessions().then(res => {
         const sessions = res.data.data || []
-        const totalUnread = sessions.reduce((sum, s) => sum + (s.unreadCount || 0), 0)
-        setUnreadCount(totalUnread)
-      })
-      .catch(() => {})
+        return sessions.reduce((sum, s) => sum + (s.unreadCount || 0), 0)
+      }),
+      getNotificationUnread().then(res => {
+        return res.data.data?.totalCount || 0
+      }).catch(() => 0),
+    ]).then(([msgUnread, notifyUnread]) => {
+      setUnreadCount(msgUnread + notifyUnread)
+    }).catch(() => {})
   }, [token])
 
   useEffect(() => {

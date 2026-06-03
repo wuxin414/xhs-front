@@ -20,6 +20,8 @@ import type {
   ChatSession,
   MessageItem,
   SendMessageDTO,
+  NotificationItem,
+  NotificationUnread,
 } from '../types'
 
 // ==================== 用户模块 ====================
@@ -281,4 +283,23 @@ export function sendMessage(data: SendMessageDTO) {
 /** 标记与某用户的会话为已读 */
 export function markMessagesRead(partnerId: number) {
   return request.post<ApiResponse<null>>(`/message/read/${partnerId}`)
+}
+
+// ==================== 通知模块 ====================
+
+/** 获取各分类未读通知数量 */
+export function getNotificationUnread() {
+  return request.get<ApiResponse<NotificationUnread>>('/notification/unread-counts')
+}
+
+/** 获取通知列表（type=0或不传表示全部） */
+export function getNotificationList(type = 0) {
+  return request.get<ApiResponse<NotificationItem[]>>('/notification/list', {
+    params: { type },
+  })
+}
+
+/** 将指定类型的通知标记为已读 */
+export function markNotificationsRead(type: number) {
+  return request.post<ApiResponse<null>>(`/notification/read/${type}`)
 }
