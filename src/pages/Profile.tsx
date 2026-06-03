@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getUserInfo, getUserStats, uploadAvatar, getImageUrl } from '../api'
+import { getUserInfo, getUserStats, getImageUrl } from '../api'
 import type { User, UserStats } from '../types'
 import Toast from '../components/Toast'
 
@@ -12,24 +12,15 @@ const EditIcon = () => (
   </svg>
 )
 
-// 相机图标
-const CameraIcon = () => (
-  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.6">
-    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-    <circle cx="12" cy="13" r="4" />
-  </svg>
-)
-
 export default function Profile() {
   const navigate = useNavigate()
-  const fileInputRef = useRef<HTMLInputElement>(null)
   const [user, setUser] = useState<User | null>(null)
   const [stats, setStats] = useState<UserStats>({ followingCount: 0, followerCount: 0, likedCount: 0 })
   const [loading, setLoading] = useState(true)
   const [toast, setToast] = useState('')
   const [activeTab, setActiveTab] = useState<'notes' | 'favorites' | 'likes'>('notes')
   const [showSettings, setShowSettings] = useState(false)
-  const [uploading, setUploading] = useState(false)
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
 
   const token = localStorage.getItem('token')
 
@@ -62,53 +53,10 @@ export default function Profile() {
     setTimeout(() => navigate('/'), 800)
   }
 
-  // 触发文件选择
+  // 点击头像放大预览
   const handleAvatarClick = () => {
-    if (!token) {
-      setToast('请先登录')
-      return
-    }
-    fileInputRef.current?.click()
-  }
-
-  // 上传头像
-  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-
-    // 校验文件类型
-    if (!file.type.startsWith('image/')) {
-      setToast('请选择图片文件')
-      return
-    }
-
-    // 校验文件大小（10MB）
-    if (file.size > 10 * 1024 * 1024) {
-      setToast('图片大小不能超过10MB')
-      return
-    }
-
-    setUploading(true)
-    try {
-      const res = await uploadAvatar(file)
-      const avatarUrl = res.data.data
-      setToast('头像更新成功')
-
-      // 更新本地状态和 localStorage
-      if (user) {
-        const updatedUser = { ...user, avatar: avatarUrl }
-        setUser(updatedUser)
-        localStorage.setItem('user', JSON.stringify(updatedUser))
-      }
-    } catch {
-      setToast('头像上传失败')
-    } finally {
-      setUploading(false)
-      // 清空 input 以便重复选择同一文件
-      if (fileInputRef.current) {
-        fileInputRef.current.value = ''
-      }
-    }
+    if (!user?.avatar) return
+    setAvatarPreview(getImageUrl(user.avatar))
   }
 
   if (loading) {
@@ -159,95 +107,90 @@ export default function Profile() {
     <div style={{ minHeight: '100vh', position: 'relative' }}>
       {toast && <Toast message={toast} onClose={() => setToast('')} />}
 
-      {/* ===== 深色头部区域（含设置按钮）===== */}
+      {/* ===== 深色头部区域 ===== */}
       <div className="profile-header">
-        {/* 右上角设置图标 */}
-        <div
-          style={{
-            position: 'absolute',
-            top: 12,
-            right: 16,
-            width: 36,
-            height: 36,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-            borderRadius: '50%',
-            transition: 'background 0.15s',
-          }}
-          onMouseDown={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.15)')}
-          onMouseUp={(e) => (e.currentTarget.style.background = 'transparent')}
-          onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-          onClick={() => setShowSettings(!showSettings)}
-        >
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="1.8">
-            <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" />
-          </svg>
+        {/* 顶部导航栏：设置(左) + 编辑主页/扫码/分享(右) */}
+        <div className="profile-top-nav">
+          {/* 左上角设置图标 */}
+          <div className="profile-nav-icon" onClick={() => setShowSettings(!showSettings)}>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="1.8">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" />
+            </svg>
+          </div>
+          <div className="profile-top-nav-right">
+            <button
+              className="profile-edit-home-btn"
+              onClick={() => navigate('/edit-profile')}
+            >
+              <EditIcon />
+              <span>编辑主页</span>
+            </button>
+            <div className="profile-nav-icon">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="1.6">
+                <rect x="3" y="3" width="7" height="7" rx="1"/>
+                <rect x="14" y="3" width="7" height="7" rx="1"/>
+                <rect x="3" y="14" width="7" height="7" rx="1"/>
+                <rect x="14" y="14" width="3" height="3"/>
+              </svg>
+            </div>
+            <div className="profile-nav-icon">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="1.8">
+                <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8" />
+                <polyline points="16 6 12 2 8 6" />
+                <line x1="12" y1="2" x2="12" y2="15" />
+              </svg>
+            </div>
+          </div>
         </div>
-        {/* 头像 + 上传提示 */}
-        <div className="profile-avatar-wrap" onClick={handleAvatarClick} style={{ cursor: 'pointer' }}>
-          {user.avatar ? (
-            <img
-              src={getImageUrl(user.avatar)}
-              alt="头像"
-              style={{
-                width: 86,
-                height: 86,
-                borderRadius: '50%',
-                border: '2px solid rgba(255,255,255,0.25)',
-                objectFit: 'cover',
-              }}
-              onError={(e) => {
-                (e.target as HTMLImageElement).style.display = 'none'
-                const parent = (e.target as HTMLImageElement).parentElement
-                if (parent) {
-                  const fallback = parent.querySelector('.avatar-fallback') as HTMLElement
-                  if (fallback) fallback.style.display = 'flex'
-                }
-              }}
-            />
-          ) : null}
+
+        {/* 左头像 + 右信息（昵称、小红书号） */}
+        <div className="profile-info-row">
           <div
-            className={`profile-avatar avatar-fallback`}
-            style={{ display: user.avatar ? 'none' : 'flex' }}
+            className="profile-avatar-wrap"
+            onClick={handleAvatarClick}
+            style={{ cursor: user?.avatar ? 'pointer' : 'default' }}
           >
-            {uploading ? (
-              <div className="spinner" style={{ width: 24, height: 24, borderWidth: 2 }} />
-            ) : (
-              user.nickname?.charAt(0)?.toUpperCase() || 'U'
-            )}
+            {user.avatar ? (
+              <img
+                src={getImageUrl(user.avatar)}
+                alt="头像"
+                className="profile-avatar-img"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).style.display = 'none'
+                  const parent = (e.target as HTMLImageElement).parentElement
+                  if (parent) {
+                    const fallback = parent.querySelector('.avatar-fallback') as HTMLElement
+                    if (fallback) fallback.style.display = 'flex'
+                  }
+                }}
+              />
+            ) : null}
+            <div
+              className={`profile-avatar avatar-fallback`}
+              style={{ display: user.avatar ? 'none' : 'flex' }}
+            >
+              {user.nickname?.charAt(0)?.toUpperCase() || 'U'}
+            </div>
           </div>
-          <div className="profile-upload-hint">
-            {uploading ? '上传中...' : '上传头像'}
+
+          {/* 右侧：昵称 + 编辑 + 小红书号 */}
+          <div className="profile-info-right">
+            <div className="profile-name-row">
+              <span className="profile-name">{user.nickname}</span>
+              <div className="profile-edit-icon" onClick={() => navigate('/edit-profile')}>
+                <EditIcon />
+              </div>
+            </div>
+            <div className="profile-id">
+              小红书号：{String(user.id).padStart(9, '0')}
+              <span className="profile-id-phone">📱</span>
+            </div>
           </div>
         </div>
 
-        {/* 隐藏的文件选择框 */}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          style={{ display: 'none' }}
-          onChange={handleAvatarChange}
-        />
-
-        {/* 昵称 + 编辑按钮 */}
-        <div className="profile-name-row">
-          <span className="profile-name">{user.nickname}</span>
-          <div className="profile-edit-icon" onClick={() => navigate('/edit-profile')}>
-            <EditIcon />
-          </div>
-        </div>
-
-        {/* 小红书号 */}
-        <div className="profile-id">
-          小红书号：{String(user.id).padStart(9, '0')}
-        </div>
-
-        {/* 统计数据 */}
-        <div className="profile-stats">
+        {/* 统计数据 - 左对齐 */}
+        <div className="profile-stats profile-stats-left">
           <div className="profile-stat-item">
             <span className="profile-stat-num">{stats.followingCount}</span>关注
           </div>
@@ -259,11 +202,24 @@ export default function Profile() {
           </div>
         </div>
 
-        {/* 简介 */}
-        <div className="profile-bio" style={{ cursor: 'pointer' }}>
-          {user.bio || '点击编辑资料，填写简介'}
+        {/* 简介 - 左对齐 */}
+        <div className="profile-bio profile-bio-left" onClick={() => navigate('/edit-profile')}>
+          {user.bio || '点击这里，填写简介'}
         </div>
       </div>
+
+      {/* 头像放大预览弹窗 */}
+      {avatarPreview && (
+        <>
+          <div
+            className="avatar-preview-overlay"
+            onClick={() => setAvatarPreview(null)}
+          />
+          <div className="avatar-preview-box">
+            <img src={avatarPreview} alt="头像预览" className="avatar-preview-img" />
+          </div>
+        </>
+      )}
 
       {/* ===== 功能标签卡片 ===== */}
       <div className="profile-tags">

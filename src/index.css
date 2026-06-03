@@ -526,53 +526,109 @@ textarea {
 
 /* ========== 个人中心 ========== */
 .profile-header {
-  padding: 28px 20px 24px;
-  text-align: center;
+  padding: 12px 20px 24px;
+  text-align: left;
   color: #fff;
   background: linear-gradient(180deg, #3a3a46 0%, #2a2a34 100%);
   position: relative;
 }
 
+/* 顶部导航栏 */
+.profile-top-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+
+.profile-top-nav-right {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.profile-edit-home-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255,255,255,0.16);
+  color: #fff;
+  border: none;
+  border-radius: 18px;
+  padding: 6px 14px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.profile-edit-home-btn:hover {
+  background: rgba(255,255,255,0.25);
+}
+
+.profile-nav-icon {
+  cursor: pointer;
+  opacity: 0.8;
+  transition: opacity 0.15s;
+}
+
+.profile-nav-icon:hover {
+  opacity: 1;
+}
+
+/* 左头像 + 右信息 行 */
+.profile-info-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
 .profile-avatar-wrap {
   position: relative;
-  width: 86px;
-  height: 86px;
-  margin: 0 auto 12px;
+  width: 80px;
+  height: 80px;
+  flex-shrink: 0;
+}
+
+.profile-avatar-img {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.25);
+  object-fit: 'cover';
 }
 
 .profile-avatar {
-  width: 86px;
-  height: 86px;
+  width: 80px;
+  height: 80px;
   border-radius: 50%;
   background: rgba(255,255,255,0.12);
   border: 2px solid rgba(255,255,255,0.25);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 33px;
+  font-size: 30px;
   color: #ccc;
   font-weight: 600;
 }
 
-.profile-upload-hint {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(0,0,0,0.55);
-  color: #fff;
-  font-size: 11px;
-  padding: 2px 10px;
-  border-radius: 10px;
-  backdrop-filter: blur(4px);
+/* 右侧信息区域 */
+.profile-info-right {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .profile-name-row {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 8px;
   margin-bottom: 4px;
+}
+
+.profile-id-phone {
+  margin-left: 4px;
+  font-size: 13px;
 }
 
 .profile-name {
@@ -595,8 +651,11 @@ textarea {
 .profile-stats {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 24px;
+  gap: 20px;
+}
+
+.profile-stats-left {
+  justify-content: flex-start;
 }
 
 .profile-stat-item {
@@ -611,9 +670,13 @@ textarea {
 }
 
 .profile-bio {
-  font-size: 13px;
-  color: rgba(255,255,255,0.5);
-  margin-top: 12px;
+  font-size: 14px;
+  color: rgba(255,255,255,0.65);
+  margin-top: 14px;
+}
+
+.profile-bio-left {
+  text-align: left;
 }
 
 /* 功能标签卡 */
@@ -725,6 +788,35 @@ textarea {
 /* 个人中心功能列表 */
 .profile-menu-list {
   background: var(--white);
+}
+
+/* 头像放大预览弹窗 */
+.avatar-preview-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.75);
+  z-index: 1000;
+}
+
+.avatar-preview-box {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.avatar-preview-img {
+  max-width: 80vw;
+  max-height: 80vh;
+  border-radius: 12px;
+  object-fit: contain;
 }
 
 .profile-menu-item {
