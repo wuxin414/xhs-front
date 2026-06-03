@@ -40,17 +40,39 @@ export interface Note {
   images: string
   likeCount: number
   status: number
+  visibility: number      // 0=公开, 1=私密
   createTime: string
   updateTime: string
   // 详情页扩展字段
   nickname?: string
   avatar?: string | null
+  // 合集名称
+  collectionNames?: string
 }
 
 export interface NoteCreateDTO {
   title: string
   content: string
   images: string
+}
+
+// ========== 合集 ==========
+export interface NoteAlbum {
+  id: number
+  userId: number
+  name: string
+  description: string
+  status: number
+  noteCount: number
+  createTime: string
+  updateTime: string
+}
+
+// ========== 笔记统计 ==========
+export interface NoteStats {
+  publicCount: number
+  privateCount: number
+  collectionCount: number
 }
 
 // ========== 评论 ==========

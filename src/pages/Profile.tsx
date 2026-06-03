@@ -1,7 +1,19 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getUserInfo, getUserStats, getImageUrl } from '../api'
-import type { User, UserStats } from '../types'
+import {
+  getUserInfo,
+  getUserStats,
+  getImageUrl,
+  getMyNotes,
+  getMyNotesByCollection,
+  getMyNoteStats,
+  setNoteVisibility,
+  getMyCollections,
+  addNoteToCollection,
+  removeNoteFromCollection,
+  createCollection,
+} from '../api'
+import type { User, UserStats, Note, NoteAlbum } from '../types'
 import Toast from '../components/Toast'
 
 // 编辑图标
@@ -9,6 +21,27 @@ const EditIcon = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8">
     <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
     <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+  </svg>
+)
+
+// 点赞心形图标
+const HeartIcon = () => (
+  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
+    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+  </svg>
+)
+
+// 锁图标（私密）
+const LockIcon = () => (
+  <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
+    <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>
+  </svg>
+)
+
+// 返回箭头
+const BackIcon = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
+    <polyline points="15 18 9 12 15 6" />
   </svg>
 )
 
@@ -21,7 +54,42 @@ export default function Profile() {
   const [activeTab, setActiveTab] = useState<'notes' | 'favorites' | 'likes'>('notes')
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
 
+  // 笔记栏二级菜单：公开 / 私密 / 合集
+  const [noteSubTab, setNoteSubTab] = useState<'public' | 'private' | 'collection'>('public')
+
+  // 笔记相关状态
+  const [notes, setNotes] = useState<Note[]>([])
+  const [publicCount, setPublicCount] = useState(0)
+  const [privateCount, setPrivateCount] = useState(0)
+  const [collectionCount, setCollectionCount] = useState(0)
+
+  // 操作菜单状态
+  const [menuNoteId, setMenuNoteId] = useState<number | null>(null)
+  const [showCollectionPicker, setShowCollectionPicker] = useState<number | null>(null)
+  const [collections, setCollections] = useState<NoteAlbum[]>([])
+  const [newCollectionName, setNewCollectionName] = useState('')
+
+  // 合集详情状态：选中合集后展示该合集下的笔记
+  const [selectedCollection, setSelectedCollection] = useState<NoteAlbum | null>(null)
+
   const token = localStorage.getItem('token')
+
+  // 根据当前 subTab 加载笔记
+  const loadNotes = (subTab: string, colId?: number) => {
+    if (subTab === 'public') {
+      getMyNotes(1, 100, 0).then(res => {
+        setNotes(res.data.data.list || [])
+      }).catch(() => {})
+    } else if (subTab === 'private') {
+      getMyNotes(1, 100, 1).then(res => {
+        setNotes(res.data.data.list || [])
+      }).catch(() => {})
+    } else if (subTab === 'collection' && colId) {
+      getMyNotesByCollection(1, 100, colId).then(res => {
+        setNotes(res.data.data.list || [])
+      }).catch(() => {})
+    }
+  }
 
   useEffect(() => {
     if (!token) {
@@ -29,12 +97,25 @@ export default function Profile() {
       return
     }
 
-    Promise.all([getUserInfo(), getUserStats()])
-      .then(([userRes, statsRes]) => {
+    Promise.all([getUserInfo(), getUserStats(), getMyNoteStats(), getMyNotes(1, 100, 0)])
+      .then(([userRes, statsRes, noteStatsRes, notesRes]) => {
         const u = userRes.data.data
         setUser(u)
         localStorage.setItem('user', JSON.stringify(u))
         setStats(statsRes.data.data)
+
+        const ns = noteStatsRes.data.data
+        setPublicCount(ns.publicCount)
+        setPrivateCount(ns.privateCount)
+        setCollectionCount(ns.collectionCount || 0)
+
+        setNotes(notesRes.data.data.list || [])
+
+        // 加载合集列表
+        getMyCollections().then(res => {
+          setCollections(res.data.data || [])
+          setCollectionCount(res.data.data?.length || 0)
+        }).catch(() => {})
       })
       .catch(() => {
         localStorage.removeItem('token')
@@ -44,6 +125,21 @@ export default function Profile() {
       .finally(() => setLoading(false))
   }, [token])
 
+  // 切换二级菜单时重新加载
+  useEffect(() => {
+    if (!token || loading) return
+    if (activeTab !== 'notes') return
+    if (noteSubTab === 'collection') {
+      // 合集模式：不清空笔记，等用户点击具体合集
+      if (!selectedCollection) {
+        setNotes([])
+      }
+    } else {
+      setSelectedCollection(null)
+      loadNotes(noteSubTab)
+    }
+  }, [noteSubTab, activeTab])
+
   const handleLogout = () => {
     localStorage.removeItem('token')
     localStorage.removeItem('user')
@@ -52,10 +148,114 @@ export default function Profile() {
     setTimeout(() => navigate('/'), 800)
   }
 
-  // 点击头像放大预览
   const handleAvatarClick = () => {
     if (!user?.avatar) return
     setAvatarPreview(getImageUrl(user.avatar))
+  }
+
+  // 切换笔记可见性
+  const handleToggleVisibility = async (noteId: number, currentVisibility: number) => {
+    const newVisibility = currentVisibility === 0 ? 1 : 0
+    try {
+      await setNoteVisibility(noteId, newVisibility)
+      setNotes(prev => prev.map(n => n.id === noteId ? { ...n, visibility: newVisibility } : n))
+      if (newVisibility === 1) {
+        setPublicCount(c => c - 1)
+        setPrivateCount(c => c + 1)
+      } else {
+        setPublicCount(c => c + 1)
+        setPrivateCount(c => c - 1)
+      }
+      setToast(newVisibility === 1 ? '已设为私密' : '已设为公开')
+      setMenuNoteId(null)
+    } catch {
+      setToast('操作失败')
+    }
+  }
+
+  // 打开合集选择器
+  const handleOpenCollectionPicker = async (noteId: number) => {
+    setMenuNoteId(null)
+    setShowCollectionPicker(noteId)
+    try {
+      const res = await getMyCollections()
+      setCollections(res.data.data || [])
+      setCollectionCount(res.data.data?.length || 0)
+    } catch {}
+  }
+
+  // 切换笔记在合集中的状态
+  const handleToggleCollection = async (noteId: number, collectionId: number, isInCollection: boolean) => {
+    try {
+      if (isInCollection) {
+        await removeNoteFromCollection(noteId, collectionId)
+        setToast('已从合集中移除')
+      } else {
+        await addNoteToCollection(noteId, collectionId)
+        setToast('已添加到合集')
+      }
+      // 刷新笔记列表
+      if (noteSubTab === 'collection' && selectedCollection) {
+        const res = await getMyNotesByCollection(1, 100, selectedCollection.id)
+        setNotes(res.data.data.list || [])
+      } else {
+        const visibility = noteSubTab === 'public' ? 0 : 1
+        const res = await getMyNotes(1, 100, visibility)
+        setNotes(res.data.data.list || [])
+      }
+      // 刷新合集列表
+      const colRes = await getMyCollections()
+      setCollections(colRes.data.data || [])
+      setCollectionCount(colRes.data.data?.length || 0)
+    } catch {
+      setToast('操作失败')
+    }
+  }
+
+  // 创建新合集
+  const handleCreateCollection = async () => {
+    if (!newCollectionName.trim()) return
+    try {
+      const res = await createCollection(newCollectionName.trim())
+      setCollections(prev => [...prev, res.data.data])
+      setCollectionCount(c => c + 1)
+      setNewCollectionName('')
+      setToast('合集创建成功')
+    } catch {
+      setToast('创建失败')
+    }
+  }
+
+  // 进入合集详情
+  const handleEnterCollection = (col: NoteAlbum) => {
+    setSelectedCollection(col)
+    getMyNotesByCollection(1, 100, col.id).then(res => {
+      setNotes(res.data.data.list || [])
+    }).catch(() => {})
+  }
+
+  // 退出合集详情
+  const handleExitCollection = () => {
+    setSelectedCollection(null)
+    setNotes([])
+  }
+
+  // 格式化时间
+  const formatTime = (timeStr: string) => {
+    const date = new Date(timeStr)
+    const now = new Date()
+    const diff = now.getTime() - date.getTime()
+    const days = Math.floor(diff / 86400000)
+    if (days === 0) return '今天'
+    if (days === 1) return '昨天'
+    if (days < 30) return `${days}天前`
+    return date.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' })
+  }
+
+  // 解析图片列表
+  const getImages = (images: string): string[] => {
+    if (!images) return []
+    return images.split(',').filter(Boolean)
   }
 
   if (loading) {
@@ -66,37 +266,17 @@ export default function Profile() {
     )
   }
 
-  // 未登录
   if (!user) {
     return (
       <div className="auth-page">
         {toast && <Toast message={toast} onClose={() => setToast('')} />}
-
         <div style={{ textAlign: 'center', paddingTop: 40 }}>
-          <div
-            style={{
-              width: 80,
-              height: 80,
-              borderRadius: '50%',
-              background: '#e8e8e8',
-              margin: '0 auto 20px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
+          <div style={{ width: 80, height: 80, borderRadius: '50%', background: '#e8e8e8', margin: '0 auto 20px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <UserPlaceholder />
           </div>
           <p style={{ fontSize: 16, color: 'var(--text)', marginBottom: 6 }}>登录后查看个人主页</p>
-          <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 32 }}>
-            记录你的精彩生活
-          </p>
-          <button
-            className="btn btn-primary btn-block"
-            onClick={() => navigate('/login')}
-          >
-            登录 / 注册
-          </button>
+          <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 32 }}>记录你的精彩生活</p>
+          <button className="btn btn-primary btn-block" onClick={() => navigate('/login')}>登录 / 注册</button>
         </div>
       </div>
     )
@@ -108,9 +288,7 @@ export default function Profile() {
 
       {/* ===== 深色头部区域 ===== */}
       <div className="profile-header">
-        {/* 顶部导航栏：设置(左) + 编辑主页/扫码/分享(右) */}
         <div className="profile-top-nav">
-          {/* 左上角设置图标 */}
           <div className="profile-nav-icon" onClick={() => navigate('/settings')}>
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="1.8">
               <circle cx="12" cy="12" r="3" />
@@ -118,105 +296,56 @@ export default function Profile() {
             </svg>
           </div>
           <div className="profile-top-nav-right">
-            <button
-              className="profile-edit-home-btn"
-              onClick={() => navigate('/edit-profile')}
-            >
-              <EditIcon />
-              <span>编辑主页</span>
+            <button className="profile-edit-home-btn" onClick={() => navigate('/edit-profile')}>
+              <EditIcon /><span>编辑主页</span>
             </button>
             <div className="profile-nav-icon">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="1.6">
-                <rect x="3" y="3" width="7" height="7" rx="1"/>
-                <rect x="14" y="3" width="7" height="7" rx="1"/>
-                <rect x="3" y="14" width="7" height="7" rx="1"/>
-                <rect x="14" y="14" width="3" height="3"/>
+                <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="3" height="3"/>
               </svg>
             </div>
             <div className="profile-nav-icon">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="1.8">
-                <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8" />
-                <polyline points="16 6 12 2 8 6" />
-                <line x1="12" y1="2" x2="12" y2="15" />
+                <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" />
               </svg>
             </div>
           </div>
         </div>
 
-        {/* 左头像 + 右信息（昵称、小红书号） */}
         <div className="profile-info-row">
-          <div
-            className="profile-avatar-wrap"
-            onClick={handleAvatarClick}
-            style={{ cursor: user?.avatar ? 'pointer' : 'default' }}
-          >
+          <div className="profile-avatar-wrap" onClick={handleAvatarClick} style={{ cursor: user?.avatar ? 'pointer' : 'default' }}>
             {user.avatar ? (
-              <img
-                src={getImageUrl(user.avatar)}
-                alt="头像"
-                className="profile-avatar-img"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).style.display = 'none'
-                  const parent = (e.target as HTMLImageElement).parentElement
-                  if (parent) {
-                    const fallback = parent.querySelector('.avatar-fallback') as HTMLElement
-                    if (fallback) fallback.style.display = 'flex'
-                  }
-                }}
-              />
+              <img src={getImageUrl(user.avatar)} alt="头像" className="profile-avatar-img"
+                onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; const parent = (e.target as HTMLImageElement).parentElement; if (parent) { const fallback = parent.querySelector('.avatar-fallback') as HTMLElement; if (fallback) fallback.style.display = 'flex' } }} />
             ) : null}
-            <div
-              className={`profile-avatar avatar-fallback`}
-              style={{ display: user.avatar ? 'none' : 'flex' }}
-            >
+            <div className={`profile-avatar avatar-fallback`} style={{ display: user.avatar ? 'none' : 'flex' }}>
               {user.nickname?.charAt(0)?.toUpperCase() || 'U'}
             </div>
           </div>
-
-          {/* 右侧：昵称 + 编辑 + 小红书号 */}
           <div className="profile-info-right">
             <div className="profile-name-row">
               <span className="profile-name">{user.nickname}</span>
-              <div className="profile-edit-icon" onClick={() => navigate('/edit-profile')}>
-                <EditIcon />
-              </div>
+              <div className="profile-edit-icon" onClick={() => navigate('/edit-profile')}><EditIcon /></div>
             </div>
-            <div className="profile-id">
-              小红书号：{String(user.id).padStart(9, '0')}
-              <span className="profile-id-phone">📱</span>
-            </div>
+            <div className="profile-id">小红书号：{String(user.id).padStart(9, '0')}<span className="profile-id-phone">📱</span></div>
           </div>
         </div>
 
-        {/* 统计数据 - 左对齐 */}
         <div className="profile-stats profile-stats-left">
-          <div className="profile-stat-item">
-            <span className="profile-stat-num">{stats.followingCount}</span>关注
-          </div>
-          <div className="profile-stat-item">
-            <span className="profile-stat-num">{stats.followerCount}</span>粉丝
-          </div>
-          <div className="profile-stat-item">
-            <span className="profile-stat-num">{stats.likedCount}</span>获赞与收藏
-          </div>
+          <div className="profile-stat-item"><span className="profile-stat-num">{stats.followingCount}</span>关注</div>
+          <div className="profile-stat-item"><span className="profile-stat-num">{stats.followerCount}</span>粉丝</div>
+          <div className="profile-stat-item"><span className="profile-stat-num">{stats.likedCount}</span>获赞与收藏</div>
         </div>
 
-        {/* 简介 - 左对齐 */}
         <div className="profile-bio profile-bio-left" onClick={() => navigate('/edit-profile')}>
           {user.bio || '点击这里，填写简介'}
         </div>
       </div>
 
-      {/* 头像放大预览弹窗 */}
       {avatarPreview && (
         <>
-          <div
-            className="avatar-preview-overlay"
-            onClick={() => setAvatarPreview(null)}
-          />
-          <div className="avatar-preview-box">
-            <img src={avatarPreview} alt="头像预览" className="avatar-preview-img" />
-          </div>
+          <div className="avatar-preview-overlay" onClick={() => setAvatarPreview(null)} />
+          <div className="avatar-preview-box"><img src={avatarPreview} alt="头像预览" className="avatar-preview-img" /></div>
         </>
       )}
 
@@ -225,100 +354,293 @@ export default function Profile() {
         <div className="profile-tag-card" onClick={() => navigate('/')}>
           <div className="profile-tag-label">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#666" strokeWidth="1.8">
-              <circle cx="12" cy="12" r="10" />
-              <polyline points="12 6 12 12 16 14" />
-            </svg>
-            浏览记录
+              <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
+            </svg>浏览记录
           </div>
           <div className="profile-tag-desc">看过的笔记</div>
         </div>
-
         <div className="profile-tag-card">
           <div className="profile-tag-label">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#666" strokeWidth="1.8">
               <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-            </svg>
-            RED创作大赛
+            </svg>RED创作大赛
           </div>
           <div className="profile-tag-desc">为新生代好作品助力</div>
         </div>
-
         <div className="profile-tag-card">
           <div className="profile-tag-label">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#666" strokeWidth="1.8">
-              <rect x="1" y="4" width="22" height="16" rx="2" ry="2" />
-              <line x1="1" y1="10" x2="23" y2="10" />
-            </svg>
-            钱包
+              <rect x="1" y="4" width="22" height="16" rx="2" ry="2" /><line x1="1" y1="10" x2="23" y2="10" />
+            </svg>钱包
           </div>
           <div className="profile-tag-desc">查看详情</div>
         </div>
       </div>
 
-
-
       {/* ===== 内容 Tab 栏 ===== */}
       <div className="content-tabs">
-        <div
-          className={`content-tab ${activeTab === 'notes' ? 'active' : ''}`}
-          onClick={() => setActiveTab('notes')}
-        >笔记</div>
-        <div
-          className={`content-tab ${activeTab === 'favorites' ? 'active' : ''}`}
-          onClick={() => setActiveTab('favorites')}
-        >收藏</div>
-        <div
-          className={`content-tab ${activeTab === 'likes' ? 'active' : ''}`}
-          onClick={() => setActiveTab('likes')}
-        >
+        <div className={`content-tab ${activeTab === 'notes' ? 'active' : ''}`} onClick={() => setActiveTab('notes')}>笔记</div>
+        <div className={`content-tab ${activeTab === 'favorites' ? 'active' : ''}`} onClick={() => setActiveTab('favorites')}>收藏</div>
+        <div className={`content-tab ${activeTab === 'likes' ? 'active' : ''}`} onClick={() => setActiveTab('likes')}>
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-          </svg>
-          赞过
-        </div>
-        <div style={{ flex: 1 }} />
-        <div style={{ cursor: 'pointer' }}>
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--text-secondary)" strokeWidth="2">
-            <circle cx="11" cy="11" r="8" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
+          </svg>赞过
         </div>
       </div>
 
-      {/* 笔记计数 */}
-      <div style={{
-        padding: '10px 16px',
-        fontSize: 13,
-        color: 'var(--text-secondary)',
-        borderBottom: '1px solid var(--border)',
-        background: 'var(--white)',
-      }}>
-        公开 0 &nbsp;&nbsp; 私密 0 &nbsp;&nbsp; 合集 0
-      </div>
+      {/* ===== 笔记二级菜单：公开 / 私密 / 合集 ===== */}
+      {activeTab === 'notes' && (
+        <div style={{ padding: '10px 16px', background: 'var(--white)', borderBottom: '1px solid var(--border)' }}>
+          {!selectedCollection ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+              <div
+                onClick={() => setNoteSubTab('public')}
+                style={{ fontSize: 14, cursor: 'pointer', color: noteSubTab === 'public' ? 'var(--primary)' : 'var(--text-secondary)', fontWeight: noteSubTab === 'public' ? 600 : 400, position: 'relative', paddingBottom: 4 }}
+              >
+                公开 {publicCount}
+                {noteSubTab === 'public' && <div style={{ position: 'absolute', bottom: -11, left: '50%', transform: 'translateX(-50%)', width: 20, height: 2.5, background: 'var(--primary)', borderRadius: 2 }} />}
+              </div>
+              <div
+                onClick={() => setNoteSubTab('private')}
+                style={{ fontSize: 14, cursor: 'pointer', color: noteSubTab === 'private' ? 'var(--primary)' : 'var(--text-secondary)', fontWeight: noteSubTab === 'private' ? 600 : 400, position: 'relative', paddingBottom: 4 }}
+              >
+                私密 {privateCount}
+                {noteSubTab === 'private' && <div style={{ position: 'absolute', bottom: -11, left: '50%', transform: 'translateX(-50%)', width: 20, height: 2.5, background: 'var(--primary)', borderRadius: 2 }} />}
+              </div>
+              <div
+                onClick={() => setNoteSubTab('collection')}
+                style={{ fontSize: 14, cursor: 'pointer', color: noteSubTab === 'collection' ? 'var(--primary)' : 'var(--text-secondary)', fontWeight: noteSubTab === 'collection' ? 600 : 400, position: 'relative', paddingBottom: 4 }}
+              >
+                合集 {collectionCount}
+                {noteSubTab === 'collection' && <div style={{ position: 'absolute', bottom: -11, left: '50%', transform: 'translateX(-50%)', width: 20, height: 2.5, background: 'var(--primary)', borderRadius: 2 }} />}
+              </div>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div onClick={handleExitCollection} style={{ cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
+                <BackIcon />
+              </div>
+              <span style={{ fontSize: 15, fontWeight: 600 }}>📁 {selectedCollection.name}</span>
+              <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>({selectedCollection.noteCount}篇)</span>
+            </div>
+          )}
+        </div>
+      )}
 
-      {/* 空状态 */}
-      <div className="profile-empty-notes">
-        <svg className="profile-empty-illus" viewBox="0 0 120 110">
-          <rect x="25" y="10" width="70" height="55" rx="8" fill="#f0f0f0" stroke="#ddd" strokeWidth="1"/>
-          <rect x="32" y="17" width="26" height="30" rx="3" fill="#e8e8e8" />
-          <rect x="62" y="19" width="27" height="28" rx="3" fill="#e8e8e8" />
-          <rect x="35" y="75" width="50" height="8" rx="4" fill="#eee" />
-          <rect x="45" y="90" width="30" height="6" rx="3" fill="#f5f5f5" />
-          <polyline points="50,48 54,52 62,42" fill="none" stroke="#ccc" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-        <div className="profile-empty-text">是时候发笔记了</div>
-        <button
-          className="profile-empty-btn"
-          onClick={() => navigate('/publish')}
-        >
-          去发布
-        </button>
-      </div>
+      {/* ===== 合集列表（合集模式下未选中合集时显示） ===== */}
+      {activeTab === 'notes' && noteSubTab === 'collection' && !selectedCollection && (
+        <div style={{ padding: '12px 16px', background: 'var(--white)' }}>
+          {collections.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '40px 0', color: 'var(--text-secondary)', fontSize: 14 }}>
+              <div style={{ fontSize: 40, marginBottom: 12 }}>📁</div>
+              <div style={{ marginBottom: 16 }}>还没有创建合集</div>
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'center', alignItems: 'center' }}>
+                <input
+                  type="text"
+                  placeholder="输入合集名称"
+                  value={newCollectionName}
+                  onChange={e => setNewCollectionName(e.target.value)}
+                  style={{ padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 14, width: 180 }}
+                />
+                <button
+                  onClick={handleCreateCollection}
+                  disabled={!newCollectionName.trim()}
+                  style={{ padding: '8px 16px', background: newCollectionName.trim() ? 'var(--primary)' : '#ccc', color: '#fff', border: 'none', borderRadius: 8, fontSize: 14, cursor: newCollectionName.trim() ? 'pointer' : 'default' }}
+                >创建</button>
+              </div>
+            </div>
+          ) : (
+            collections.map(col => (
+              <div key={col.id}
+                onClick={() => handleEnterCollection(col)}
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 0', borderBottom: '1px solid #f5f5f5', cursor: 'pointer' }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <div style={{ width: 48, height: 48, borderRadius: 10, background: '#f5f5f5', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22 }}>📁</div>
+                  <div>
+                    <div style={{ fontSize: 15, fontWeight: 500 }}>{col.name}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>{col.noteCount} 篇笔记 · {formatTime(col.updateTime)}</div>
+                  </div>
+                </div>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#ccc" strokeWidth="2">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {/* 笔记列表 */}
+      {activeTab === 'notes' && (noteSubTab !== 'collection' || selectedCollection) && (
+        notes.length === 0 ? (
+          <div className="profile-empty-notes">
+            <svg className="profile-empty-illus" viewBox="0 0 120 110">
+              <rect x="25" y="10" width="70" height="55" rx="8" fill="#f0f0f0" stroke="#ddd" strokeWidth="1"/>
+              <rect x="32" y="17" width="26" height="30" rx="3" fill="#e8e8e8" />
+              <rect x="62" y="19" width="27" height="28" rx="3" fill="#e8e8e8" />
+              <rect x="35" y="75" width="50" height="8" rx="4" fill="#eee" />
+              <rect x="45" y="90" width="30" height="6" rx="3" fill="#f5f5f5" />
+              <polyline points="50,48 54,52 62,42" fill="none" stroke="#ccc" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+            <div className="profile-empty-text">
+              {noteSubTab === 'public' ? '还没有公开笔记' : noteSubTab === 'private' ? '还没有私密笔记' : '该合集暂无笔记'}
+            </div>
+            {noteSubTab !== 'collection' && (
+              <button className="profile-empty-btn" onClick={() => navigate('/publish')}>去发布</button>
+            )}
+          </div>
+        ) : (
+          <div style={{ padding: '6px', background: 'var(--white)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 6 }}>
+              {notes.map((note) => {
+                const images = getImages(note.images)
+                const aspectRatio = images.length > 0
+                  ? (note.id % 3 === 0 ? '140%' : note.id % 3 === 1 ? '125%' : '150%')
+                  : '130%'
+
+                return (
+                  <div key={note.id} style={{ position: 'relative' }}>
+                    {/* 笔记卡片 */}
+                    <div className="note-card" onClick={() => navigate(`/note/${note.id}`)}>
+                      <div className="note-card-img-wrap" style={{ paddingTop: aspectRatio }}>
+                        {images.length > 0 ? (
+                          <>
+                            <img src={getImageUrl(images[0])} alt={note.title}
+                              style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+                              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }} />
+                            {images.length > 1 && (
+                              <span style={{ position: 'absolute', top: 8, right: 8, color: '#fff', fontSize: 11, display: 'flex', alignItems: 'center', gap: 3, textShadow: '0 1px 2px rgba(0,0,0,0.3)' }}>
+                                <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
+                                  <rect x="3" y="3" width="18" height="18" rx="4" fill="rgba(0,0,0,0.35)" />
+                                  <rect x="6" y="6" width="6" height="6" rx="1.5" fill="rgba(255,255,255,0.85)"/>
+                                  <rect x="12" y="12" width="6" height="6" rx="1.5" fill="rgba(255,255,255,0.85)"/>
+                                </svg>
+                              </span>
+                            )}
+                            {/* 私密标识 */}
+                            {note.visibility === 1 && (
+                              <span style={{ position: 'absolute', top: 8, left: 8, background: 'rgba(0,0,0,0.55)', color: '#fff', borderRadius: 4, padding: '2px 6px', fontSize: 11, display: 'flex', alignItems: 'center', gap: 3 }}>
+                                <LockIcon />私密
+                              </span>
+                            )}
+                            <div className="note-card-title-overlay">{note.title}</div>
+                          </>
+                        ) : (
+                          <>
+                            <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', background: `linear-gradient(${['#ffecd2,#fcb69f','#a1c4fd,#c2e9fb','#d299c2,#fef9d7','#89f7fe,#66a6ff'][note.id % 4]})` }} />
+                            {note.visibility === 1 && (
+                              <span style={{ position: 'absolute', top: 8, left: 8, background: 'rgba(0,0,0,0.55)', color: '#fff', borderRadius: 4, padding: '2px 6px', fontSize: 11, display: 'flex', alignItems: 'center', gap: 3 }}>
+                                <LockIcon />私密
+                              </span>
+                            )}
+                            <div className="note-card-title-overlay">{note.title || '(无标题)'}</div>
+                          </>
+                        )}
+                      </div>
+                      <div className="note-card-info">
+                        <div className="note-card-user">
+                          <div className="note-card-avatar-xs">{(user.nickname || '?')[0]}</div>
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.nickname}</span>
+                        </div>
+                        <div className="note-card-likes">
+                          <HeartIcon /><span>{note.likeCount || 0}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* 操作按钮（三点菜单） */}
+                    <div
+                      onClick={(e) => { e.stopPropagation(); setMenuNoteId(menuNoteId === note.id ? null : note.id) }}
+                      style={{ position: 'absolute', bottom: 36, right: 6, width: 28, height: 28, borderRadius: '50%', background: 'rgba(255,255,255,0.9)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: '0 1px 3px rgba(0,0,0,0.15)', zIndex: 5 }}
+                    >
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="#666">
+                        <circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/>
+                      </svg>
+                    </div>
+
+                    {/* 操作菜单 */}
+                    {menuNoteId === note.id && (
+                      <>
+                        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 98 }} onClick={() => setMenuNoteId(null)} />
+                        <div style={{ position: 'absolute', bottom: 68, right: 0, background: 'var(--white)', borderRadius: 8, boxShadow: '0 4px 16px rgba(0,0,0,0.12)', zIndex: 99, minWidth: 120, overflow: 'hidden' }}>
+                          <div style={{ padding: '10px 14px', fontSize: 14, cursor: 'pointer', borderBottom: '1px solid #f0f0f0' }}
+                            onClick={(e) => { e.stopPropagation(); handleToggleVisibility(note.id, note.visibility) }}>
+                            {note.visibility === 0 ? '🔒 设为私密' : '🌐 设为公开'}
+                          </div>
+                          <div style={{ padding: '10px 14px', fontSize: 14, cursor: 'pointer' }}
+                            onClick={(e) => { e.stopPropagation(); handleOpenCollectionPicker(note.id) }}>
+                            📁 添加到合集
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )
+      )}
+
+      {/* ===== 合集选择弹窗 ===== */}
+      {showCollectionPicker !== null && (
+        <>
+          <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.4)', zIndex: 200 }} onClick={() => setShowCollectionPicker(null)} />
+          <div style={{ position: 'fixed', bottom: 0, left: '50%', transform: 'translateX(-50%)', width: '100%', maxWidth: 'var(--max-width)', background: 'var(--white)', borderRadius: '16px 16px 0 0', zIndex: 201, padding: '20px 16px 30px', maxHeight: '60vh', overflow: 'auto' }}>
+            <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 16, textAlign: 'center' }}>选择合集</div>
+
+            {/* 创建新合集 */}
+            <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+              <input
+                type="text"
+                placeholder="新建合集名称"
+                value={newCollectionName}
+                onChange={e => setNewCollectionName(e.target.value)}
+                style={{ flex: 1, padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 14 }}
+              />
+              <button
+                onClick={handleCreateCollection}
+                disabled={!newCollectionName.trim()}
+                style={{ padding: '8px 16px', background: newCollectionName.trim() ? 'var(--primary)' : '#ccc', color: '#fff', border: 'none', borderRadius: 8, fontSize: 14, cursor: newCollectionName.trim() ? 'pointer' : 'default' }}
+              >创建</button>
+            </div>
+
+            {/* 合集列表 */}
+            {collections.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: 20, color: 'var(--text-secondary)', fontSize: 14 }}>暂无合集，请先创建</div>
+            ) : (
+              collections.map(col => {
+                const isInCollection = notes.find(n => n.id === showCollectionPicker)?.collectionNames?.includes(col.name) || false
+                return (
+                  <div key={col.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 0', borderBottom: '1px solid #f5f5f5', cursor: 'pointer' }}
+                    onClick={() => handleToggleCollection(showCollectionPicker, col.id, isInCollection)}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <div style={{ width: 40, height: 40, borderRadius: 8, background: '#f5f5f5', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>📁</div>
+                      <div>
+                        <div style={{ fontSize: 15, fontWeight: 500 }}>{col.name}</div>
+                        <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{col.noteCount} 篇笔记</div>
+                      </div>
+                    </div>
+                    {isInCollection && (
+                      <span style={{ color: 'var(--primary)', fontSize: 20 }}>✓</span>
+                    )}
+                  </div>
+                )
+              })
+            )}
+
+            <button onClick={() => setShowCollectionPicker(null)}
+              style={{ width: '100%', marginTop: 16, padding: 12, border: '1px solid var(--border)', borderRadius: 24, background: 'transparent', fontSize: 15, cursor: 'pointer' }}>
+              取消
+            </button>
+          </div>
+        </>
+      )}
     </div>
   )
 }
 
-// 用户头像占位符
 function UserPlaceholder() {
   return (
     <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#bbb" strokeWidth="1.2">

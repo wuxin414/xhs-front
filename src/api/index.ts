@@ -12,6 +12,8 @@ import type {
   CommentCreateDTO,
   LikeStatus,
   PageResult,
+  Collection as NoteAlbum,
+  NoteStats,
 } from '../types'
 
 // ==================== 用户模块 ====================
@@ -121,4 +123,65 @@ export function getImageUrl(path: string): string {
   if (!path) return ''
   if (path.startsWith('http')) return path
   return `/api${path}`
+}
+
+/** 获取当前用户的笔记列表（支持按可见性筛选） */
+export function getMyNotes(page = 1, size = 10, visibility?: number) {
+  return request.get<ApiResponse<PageResult<Note>>>('/note/my-list', {
+    params: { page, size, ...(visibility !== undefined && visibility !== -1 ? { visibility } : {}) },
+  })
+}
+
+/** 按合集ID获取笔记列表 */
+export function getMyNotesByCollection(page = 1, size = 10, collectionId: number) {
+  return request.get<ApiResponse<PageResult<Note>>>('/note/my-list-by-collection', {
+    params: { page, size, collectionId },
+  })
+}
+
+/** 设置笔记可见性 */
+export function setNoteVisibility(noteId: number, visibility: number) {
+  return request.put<ApiResponse<null>>(`/note/visibility/${noteId}`, { visibility })
+}
+
+/** 获取当前用户的笔记统计 */
+export function getMyNoteStats() {
+  return request.get<ApiResponse<NoteStats>>('/note/my-stats')
+}
+
+// ==================== 合集模块 ====================
+
+/** 创建合集 */
+export function createCollection(name: string, description = '') {
+  return request.post<ApiResponse<NoteAlbum>>('/collection/create', { name, description })
+}
+
+/** 编辑合集 */
+export function updateCollection(id: number, name: string, description = '') {
+  return request.put<ApiResponse<null>>(`/collection/update/${id}`, { name, description })
+}
+
+/** 删除合集 */
+export function deleteCollection(id: number) {
+  return request.delete<ApiResponse<null>>(`/collection/delete/${id}`)
+}
+
+/** 获取当前用户的合集列表 */
+export function getMyCollections() {
+  return request.get<ApiResponse<NoteAlbum[]>>('/collection/my-list')
+}
+
+/** 将笔记添加到合集 */
+export function addNoteToCollection(noteId: number, collectionId: number) {
+  return request.post<ApiResponse<null>>('/collection/add-note', { noteId, collectionId })
+}
+
+/** 将笔记从合集中移除 */
+export function removeNoteFromCollection(noteId: number, collectionId: number) {
+  return request.post<ApiResponse<null>>('/collection/remove-note', { noteId, collectionId })
+}
+
+/** 获取笔记所属的合集ID列表 */
+export function getNoteCollectionIds(noteId: number) {
+  return request.get<ApiResponse<number[]>>(`/collection/note-collections/${noteId}`)
 }
