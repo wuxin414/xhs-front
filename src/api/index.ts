@@ -12,7 +12,7 @@ import type {
   CommentCreateDTO,
   LikeStatus,
   PageResult,
-  Collection as NoteAlbum,
+  NoteAlbum,
   NoteStats,
   FavoriteStatus,
   FollowStatus,

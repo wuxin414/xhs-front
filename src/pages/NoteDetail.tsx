@@ -39,6 +39,16 @@ export default function NoteDetail() {
 
   const isLoggedIn = !!localStorage.getItem('token')
 
+  // 加载评论列表
+  const loadComments = async () => {
+    try {
+      const commentRes = await getCommentList(noteId)
+      setComments(commentRes.data.data)
+    } catch {
+      // 静默
+    }
+  }
+
   useEffect(() => {
     let cancelled = false
 
@@ -80,8 +90,7 @@ export default function NoteDetail() {
 
       // 加载评论
       try {
-        const commentRes = await getCommentList(noteId)
-        if (!cancelled) setComments(commentRes.data.data)
+        if (!cancelled) await loadComments()
       } catch {
         // 静默
       }
