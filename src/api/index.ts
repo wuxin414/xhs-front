@@ -29,6 +29,15 @@ export function getUserInfo() {
   return request.get<ApiResponse<User>>('/user/info')
 }
 
+/** 上传用户头像 */
+export function uploadAvatar(file: File) {
+  const formData = new FormData()
+  formData.append('file', file)
+  return request.post<ApiResponse<string>>('/user/avatar', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+}
+
 // ==================== 笔记模块 ====================
 
 /** 发布笔记 */

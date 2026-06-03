@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getUserInfo } from '../api'
+import { getUserInfo, uploadAvatar, getImageUrl } from '../api'
 import type { User } from '../types'
 import Toast from '../components/Toast'
 
@@ -22,11 +22,13 @@ const CameraIcon = () => (
 
 export default function Profile() {
   const navigate = useNavigate()
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
   const [toast, setToast] = useState('')
   const [activeTab, setActiveTab] = useState<'notes' | 'favorites' | 'likes'>('notes')
   const [showSettings, setShowSettings] = useState(false)
+  const [uploading, setUploading] = useState(false)
 
   const token = localStorage.getItem('token')
 
@@ -56,6 +58,55 @@ export default function Profile() {
     setUser(null)
     setToast('已退出登录')
     setTimeout(() => navigate('/'), 800)
+  }
+
+  // 触发文件选择
+  const handleAvatarClick = () => {
+    if (!token) {
+      setToast('请先登录')
+      return
+    }
+    fileInputRef.current?.click()
+  }
+
+  // 上传头像
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    // 校验文件类型
+    if (!file.type.startsWith('image/')) {
+      setToast('请选择图片文件')
+      return
+    }
+
+    // 校验文件大小（10MB）
+    if (file.size > 10 * 1024 * 1024) {
+      setToast('图片大小不能超过10MB')
+      return
+    }
+
+    setUploading(true)
+    try {
+      const res = await uploadAvatar(file)
+      const avatarUrl = res.data.data
+      setToast('头像更新成功')
+
+      // 更新本地状态和 localStorage
+      if (user) {
+        const updatedUser = { ...user, avatar: avatarUrl }
+        setUser(updatedUser)
+        localStorage.setItem('user', JSON.stringify(updatedUser))
+      }
+    } catch {
+      setToast('头像上传失败')
+    } finally {
+      setUploading(false)
+      // 清空 input 以便重复选择同一文件
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ''
+      }
+    }
   }
 
   if (loading) {
@@ -134,12 +185,51 @@ export default function Profile() {
           </svg>
         </div>
         {/* 头像 + 上传提示 */}
-        <div className="profile-avatar-wrap">
-          <div className="profile-avatar">
-            {user.nickname?.charAt(0)?.toUpperCase() || 'U'}
+        <div className="profile-avatar-wrap" onClick={handleAvatarClick} style={{ cursor: 'pointer' }}>
+          {user.avatar ? (
+            <img
+              src={getImageUrl(user.avatar)}
+              alt="头像"
+              style={{
+                width: 86,
+                height: 86,
+                borderRadius: '50%',
+                border: '2px solid rgba(255,255,255,0.25)',
+                objectFit: 'cover',
+              }}
+              onError={(e) => {
+                (e.target as HTMLImageElement).style.display = 'none'
+                const parent = (e.target as HTMLImageElement).parentElement
+                if (parent) {
+                  const fallback = parent.querySelector('.avatar-fallback') as HTMLElement
+                  if (fallback) fallback.style.display = 'flex'
+                }
+              }}
+            />
+          ) : null}
+          <div
+            className={`profile-avatar avatar-fallback`}
+            style={{ display: user.avatar ? 'none' : 'flex' }}
+          >
+            {uploading ? (
+              <div className="spinner" style={{ width: 24, height: 24, borderWidth: 2 }} />
+            ) : (
+              user.nickname?.charAt(0)?.toUpperCase() || 'U'
+            )}
           </div>
-          <div className="profile-upload-hint">上传头像</div>
+          <div className="profile-upload-hint">
+            {uploading ? '上传中...' : '上传头像'}
+          </div>
         </div>
+
+        {/* 隐藏的文件选择框 */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          style={{ display: 'none' }}
+          onChange={handleAvatarChange}
+        />
 
         {/* 昵称 + 编辑按钮 */}
         <div className="profile-name-row">

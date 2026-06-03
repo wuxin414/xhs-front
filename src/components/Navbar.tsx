@@ -1,6 +1,7 @@
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import type { User } from '../types'
+import { getImageUrl } from '../api'
 
 // 搜索图标
 const SearchIcon = () => (
@@ -79,14 +80,33 @@ export default function Navbar() {
                 </svg>
               </div>
               {user ? (
-                <div
-                  className="navbar-avatar-placeholder"
-                  onClick={() => navigate('/profile')}
-                  title={user.nickname}
-                  style={{ background: '#ccc' }}
-                >
-                  {user.nickname?.charAt(0)?.toUpperCase() || 'U'}
-                </div>
+                user.avatar ? (
+                  <img
+                    src={getImageUrl(user.avatar)}
+                    alt={user.nickname}
+                    onClick={() => navigate('/profile')}
+                    style={{
+                      width: 30,
+                      height: 30,
+                      borderRadius: '50%',
+                      objectFit: 'cover',
+                      cursor: 'pointer',
+                      flexShrink: 0,
+                    }}
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).style.display = 'none'
+                    }}
+                  />
+                ) : (
+                  <div
+                    className="navbar-avatar-placeholder"
+                    onClick={() => navigate('/profile')}
+                    title={user.nickname}
+                    style={{ background: '#ccc' }}
+                  >
+                    {user.nickname?.charAt(0)?.toUpperCase() || 'U'}
+                  </div>
+                )
               ) : (
                 <button
                   style={{
