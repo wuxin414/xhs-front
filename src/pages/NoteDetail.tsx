@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import {
   getNoteDetail,
@@ -11,6 +11,8 @@ import {
   toggleFavorite,
   getFavoriteStatus,
   recordHistory,
+  toggleFollow,
+  getFollowStatus,
 } from '../api'
 import type { Note, Comment } from '../types'
 import Toast from '../components/Toast'
@@ -26,7 +28,9 @@ export default function NoteDetail() {
   const [liked, setLiked] = useState(false)
   const [likeCount, setLikeCount] = useState(0)
   const [favorited, setFavorited] = useState(false)
+  const [followed, setFollowed] = useState(false)
   const [toast, setToast] = useState('')
+  const [error, setError] = useState('')
 
   // 评论输入
   const [commentText, setCommentText] = useState('')
@@ -35,55 +39,64 @@ export default function NoteDetail() {
 
   const isLoggedIn = !!localStorage.getItem('token')
 
-  // 加载笔记详情
-  const loadNote = useCallback(async () => {
-    try {
-      const res = await getNoteDetail(noteId)
-      setNote(res.data.data)
-      setLikeCount(res.data.data.likeCount || 0)
-    } catch {
-      setToast('笔记不存在')
-      setTimeout(() => navigate('/'), 1500)
-    }
-  }, [noteId, navigate])
-
-  // 加载评论
-  const loadComments = useCallback(async () => {
-    try {
-      const res = await getCommentList(noteId)
-      setComments(res.data.data)
-    } catch {
-      // 静默
-    }
-  }, [noteId])
-
-  // 加载点赞状态
-  const loadLikeStatus = useCallback(async () => {
-    if (!isLoggedIn) return
-    try {
-      const res = await getLikeStatus(noteId)
-      setLiked(res.data.data.liked)
-    } catch {
-      // 静默
-    }
-  }, [noteId, isLoggedIn])
-
-  // 加载收藏状态
-  const loadFavoriteStatus = useCallback(async () => {
-    if (!isLoggedIn) return
-    try {
-      const res = await getFavoriteStatus(noteId)
-      setFavorited(res.data.data.favorited)
-    } catch {
-      // 静默
-    }
-  }, [noteId, isLoggedIn])
-
   useEffect(() => {
-    Promise.all([loadNote(), loadComments(), loadLikeStatus(), loadFavoriteStatus()]).finally(() =>
-      setLoading(false)
-    )
-  }, [loadNote, loadComments, loadLikeStatus, loadFavoriteStatus])
+    let cancelled = false
+
+    const loadAll = async () => {
+      try {
+        // 加载笔记详情
+        const noteRes = await getNoteDetail(noteId)
+        if (cancelled) return
+        const noteData = noteRes.data.data
+        setNote(noteData)
+        setLikeCount(noteData.likeCount || 0)
+
+        // 加载关注状态
+        if (noteData.userId && isLoggedIn) {
+          getFollowStatus(noteData.userId)
+            .then(res => { if (!cancelled) setFollowed(res.data.data.followed) })
+            .catch(() => {})
+        }
+
+        // 加载点赞状态
+        if (isLoggedIn) {
+          getLikeStatus(noteId)
+            .then(res => { if (!cancelled) setLiked(res.data.data.liked) })
+            .catch(() => {})
+        }
+
+        // 加载收藏状态
+        if (isLoggedIn) {
+          getFavoriteStatus(noteId)
+            .then(res => { if (!cancelled) setFavorited(res.data.data.favorited) })
+            .catch(() => {})
+        }
+      } catch (err) {
+        if (!cancelled) {
+          console.error('加载笔记详情失败:', err)
+          setError('加载失败，请检查网络或刷新重试')
+        }
+      }
+
+      // 加载评论
+      try {
+        const commentRes = await getCommentList(noteId)
+        if (!cancelled) setComments(commentRes.data.data)
+      } catch {
+        // 静默
+      }
+
+      if (!cancelled) setLoading(false)
+    }
+
+    setLoading(true)
+    setError('')
+    setNote(null)
+    setComments([])
+    loadAll()
+
+    return () => { cancelled = true }
+  }, [noteId, isLoggedIn])
 
   // 记录浏览历史（独立 effect，在 noteId 变化时触发，实时检查登录状态）
   useEffect(() => {
@@ -121,6 +134,24 @@ export default function NoteDetail() {
       const newFavorited = res.data.data.favorited
       setFavorited(newFavorited)
       setToast(newFavorited ? '已收藏' : '已取消收藏')
+    } catch {
+      setToast('操作失败')
+    }
+  }
+
+  // 关注/取消关注
+  const handleToggleFollow = async () => {
+    if (!isLoggedIn) {
+      setToast('请先登录')
+      setTimeout(() => navigate('/login'), 1000)
+      return
+    }
+    if (!note?.userId) return
+    try {
+      const res = await toggleFollow(note.userId)
+      const newFollowed = res.data.data.followed
+      setFollowed(newFollowed)
+      setToast(newFollowed ? '已关注' : '已取消关注')
     } catch {
       setToast('操作失败')
     }
@@ -214,7 +245,19 @@ export default function NoteDetail() {
   if (!note) {
     return (
       <div className="empty-state" style={{ paddingTop: 80 }}>
-        <p>笔记不存在</p>
+        {error ? (
+          <>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: 16 }}>{error}</p>
+            <button
+              className="btn btn-primary"
+              onClick={() => { setError(''); setLoading(true); window.location.reload() }}
+            >
+              重新加载
+            </button>
+          </>
+        ) : (
+          <p>笔记不存在</p>
+        )}
       </div>
     )
   }
@@ -302,7 +345,7 @@ export default function NoteDetail() {
               {note.nickname?.charAt(0)?.toUpperCase() || 'U'}
             </div>
           )}
-          <div>
+          <div style={{ flex: 1 }}>
             <div style={{ fontSize: 14, fontWeight: 600 }}>
               {note.nickname || '匿名用户'}
             </div>
@@ -310,6 +353,26 @@ export default function NoteDetail() {
               {formatTime(note.createTime)}
             </div>
           </div>
+          {/* 关注按钮 - 不关注自己 */}
+          {isLoggedIn && currentUser && currentUser.id !== note.userId && (
+            <button
+              onClick={handleToggleFollow}
+              className={followed ? 'follow-btn followed' : 'follow-btn'}
+              style={{
+                padding: '5px 16px',
+                borderRadius: 16,
+                fontSize: 13,
+                cursor: 'pointer',
+                border: followed ? '1px solid var(--border)' : '1px solid var(--primary)',
+                background: followed ? 'transparent' : 'var(--primary)',
+                color: followed ? 'var(--text-secondary)' : '#fff',
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+              }}
+            >
+              {followed ? '已关注' : '+ 关注'}
+            </button>
+          )}
         </div>
 
         {/* 标题 */}

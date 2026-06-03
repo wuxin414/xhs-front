@@ -100,6 +100,11 @@ export interface LikeStatus {
   liked: boolean
 }
 
+// ========== 关注 ==========
+export interface FollowStatus {
+  followed: boolean
+}
+
 // ========== 收藏 ==========
 export interface FavoriteStatus {
   favorited: boolean

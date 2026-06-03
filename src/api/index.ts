@@ -15,6 +15,7 @@ import type {
   Collection as NoteAlbum,
   NoteStats,
   FavoriteStatus,
+  FollowStatus,
 } from '../types'
 
 // ==================== 用户模块 ====================
@@ -216,6 +217,18 @@ export function getMyFavorites(page = 1, size = 10) {
 /** 获取当前用户的收藏数 */
 export function getMyFavoriteCount() {
   return request.get<ApiResponse<{ count: number }>>('/favorite/count')
+}
+
+// ==================== 关注模块 ====================
+
+/** 关注/取消关注（toggle） */
+export function toggleFollow(targetUserId: number) {
+  return request.post<ApiResponse<FollowStatus>>(`/follow/toggle/${targetUserId}`)
+}
+
+/** 查询是否已关注某用户 */
+export function getFollowStatus(targetUserId: number) {
+  return request.get<ApiResponse<FollowStatus>>(`/follow/status/${targetUserId}`)
 }
 
 // ==================== 浏览记录模块 ====================
