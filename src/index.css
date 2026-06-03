@@ -266,21 +266,23 @@ textarea {
   transform: scale(0.92);
 }
 
-/* 消息红点 */
-.msg-badge-dot {
-  position: relative;
-}
-
-.msg-badge-dot::after {
-  content: '';
+/* 底部导航栏消息数字徽章 */
+.bottom-bar-badge {
   position: absolute;
-  top: -1px;
-  right: -2px;
-  width: 7px;
-  height: 7px;
+  top: -6px;
+  right: -10px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
   background: var(--primary);
-  border-radius: 50%;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  border-radius: 8px;
   border: 1.5px solid var(--white);
+  white-space: nowrap;
 }
 
 /* ========== 通用按钮 ========== */
@@ -1218,6 +1220,18 @@ textarea {
 .msg-category-label {
   font-size: 12px;
   color: var(--text-light);
+}
+
+/* 消息分类红点 */
+.msg-category-dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 8px;
+  height: 8px;
+  background: var(--primary);
+  border-radius: 50%;
+  border: 1.5px solid var(--white);
 }
 
 .msg-section-header {

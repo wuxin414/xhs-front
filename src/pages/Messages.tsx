@@ -103,22 +103,25 @@ export default function Messages() {
       {/* ===== 消息分类 ===== */}
       <div className="msg-category-grid">
         <div className="msg-category-item">
-          <div className="msg-category-icon" style={{ background: '#fff0f0' }}>
+          <div className="msg-category-icon" style={{ background: '#fff0f0', position: 'relative' }}>
             <LikeHeartIcon />
+            <span className="msg-category-dot" />
           </div>
           <span className="msg-category-label">赞和收藏</span>
         </div>
 
         <div className="msg-category-item">
-          <div className="msg-category-icon" style={{ background: '#e8f3ff' }}>
+          <div className="msg-category-icon" style={{ background: '#e8f3ff', position: 'relative' }}>
             <FollowUserIcon />
+            <span className="msg-category-dot" />
           </div>
           <span className="msg-category-label">新增关注</span>
         </div>
 
         <div className="msg-category-item">
-          <div className="msg-category-icon" style={{ background: '#f0ffe5' }}>
+          <div className="msg-category-icon" style={{ background: '#f0ffe5', position: 'relative' }}>
             <CommentIcon />
+            <span className="msg-category-dot" />
           </div>
           <span className="msg-category-label">评论和@</span>
         </div>

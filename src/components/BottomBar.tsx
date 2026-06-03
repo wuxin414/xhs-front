@@ -45,7 +45,7 @@ export default function BottomBar() {
   const path = location.pathname
 
   const token = localStorage.getItem('token')
-  const [hasUnread, setHasUnread] = useState(false)
+  const [unreadCount, setUnreadCount] = useState(0)
 
   // 获取未读消息总数
   const fetchUnreadCount = useCallback(() => {
@@ -54,7 +54,7 @@ export default function BottomBar() {
       .then(res => {
         const sessions = res.data.data || []
         const totalUnread = sessions.reduce((sum, s) => sum + (s.unreadCount || 0), 0)
-        setHasUnread(totalUnread > 0)
+        setUnreadCount(totalUnread)
       })
       .catch(() => {})
   }, [token])
@@ -74,7 +74,7 @@ export default function BottomBar() {
     { path: '/', label: '首页', Icon: HomeIcon },
     { path: '/market', label: '市集', Icon: ShopIcon },
     { path: '/publish', label: '', isPublish: true },
-    { path: '/messages', label: '消息', Icon: MsgIcon, hasDot: hasUnread },
+    { path: '/messages', label: '消息', Icon: MsgIcon, badge: unreadCount },
     { path: '/profile', label: '我', Icon: UserIcon },
   ]
 
@@ -103,10 +103,17 @@ export default function BottomBar() {
         return (
           <div
             key={tab.path}
-            className={`bottom-bar-item ${isActive ? 'active' : ''} ${tab.hasDot && !isActive ? 'msg-badge-dot' : ''}`}
+            className={`bottom-bar-item ${isActive ? 'active' : ''}`}
             onClick={() => navigate(tab.path)}
           >
-            <Icon active={isActive} />
+            <div style={{ position: 'relative', display: 'inline-flex' }}>
+              <Icon active={isActive} />
+              {(tab.badge !== undefined && tab.badge > 0) && (
+                <span className="bottom-bar-badge">
+                  {tab.badge > 99 ? '99+' : tab.badge}
+                </span>
+              )}
+            </div>
             <span>{tab.label}</span>
           </div>
         )
