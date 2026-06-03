@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getUserInfo, uploadAvatar, getImageUrl } from '../api'
-import type { User } from '../types'
+import { getUserInfo, getUserStats, uploadAvatar, getImageUrl } from '../api'
+import type { User, UserStats } from '../types'
 import Toast from '../components/Toast'
 
 // 编辑图标
@@ -24,6 +24,7 @@ export default function Profile() {
   const navigate = useNavigate()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [user, setUser] = useState<User | null>(null)
+  const [stats, setStats] = useState<UserStats>({ followingCount: 0, followerCount: 0, likedCount: 0 })
   const [loading, setLoading] = useState(true)
   const [toast, setToast] = useState('')
   const [activeTab, setActiveTab] = useState<'notes' | 'favorites' | 'likes'>('notes')
@@ -38,11 +39,12 @@ export default function Profile() {
       return
     }
 
-    getUserInfo()
-      .then((res) => {
-        const u = res.data.data
+    Promise.all([getUserInfo(), getUserStats()])
+      .then(([userRes, statsRes]) => {
+        const u = userRes.data.data
         setUser(u)
         localStorage.setItem('user', JSON.stringify(u))
+        setStats(statsRes.data.data)
       })
       .catch(() => {
         localStorage.removeItem('token')
@@ -234,7 +236,7 @@ export default function Profile() {
         {/* 昵称 + 编辑按钮 */}
         <div className="profile-name-row">
           <span className="profile-name">{user.nickname}</span>
-          <div className="profile-edit-icon">
+          <div className="profile-edit-icon" onClick={() => navigate('/edit-profile')}>
             <EditIcon />
           </div>
         </div>
@@ -247,19 +249,19 @@ export default function Profile() {
         {/* 统计数据 */}
         <div className="profile-stats">
           <div className="profile-stat-item">
-            <span className="profile-stat-num">2</span>关注
+            <span className="profile-stat-num">{stats.followingCount}</span>关注
           </div>
           <div className="profile-stat-item">
-            <span className="profile-stat-num">1</span>粉丝
+            <span className="profile-stat-num">{stats.followerCount}</span>粉丝
           </div>
           <div className="profile-stat-item">
-            <span className="profile-stat-num">0</span>获赞与收藏
+            <span className="profile-stat-num">{stats.likedCount}</span>获赞与收藏
           </div>
         </div>
 
         {/* 简介 */}
-        <div className="profile-bio">
-          点击这里，填写简介
+        <div className="profile-bio" style={{ cursor: 'pointer' }}>
+          {user.bio || '点击编辑资料，填写简介'}
         </div>
       </div>
 
@@ -316,10 +318,10 @@ export default function Profile() {
             boxShadow: '0 4px 24px rgba(0,0,0,0.12)',
             zIndex: 999, overflow: 'hidden',
           }}>
-            <div className="profile-menu-item" onClick={() => { setToast('账号安全功能开发中...'); setShowSettings(false) }} style={{ borderBottom: '1px solid var(--border)' }}>
+            <div className="profile-menu-item" onClick={() => { navigate('/edit-profile'); setShowSettings(false) }} style={{ borderBottom: '1px solid var(--border)' }}>
               <div className="profile-menu-left">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#666" strokeWidth="1.8"><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
-                <span>账号安全</span>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#666" strokeWidth="1.8"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
+                <span>编辑资料</span>
               </div>
               <svg className="profile-menu-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9 18 15 12 9 6" /></svg>
             </div>

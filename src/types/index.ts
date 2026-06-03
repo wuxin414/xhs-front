@@ -5,6 +5,7 @@ export interface User {
   password?: string
   nickname: string
   avatar: string | null
+  bio: string | null
   createTime: string
   updateTime: string
 }
@@ -17,6 +18,17 @@ export interface LoginDTO {
 export interface RegisterDTO {
   username: string
   password: string
+}
+
+export interface UserUpdateDTO {
+  nickname?: string
+  bio?: string
+}
+
+export interface UserStats {
+  followingCount: number
+  followerCount: number
+  likedCount: number
 }
 
 // ========== 笔记 ==========

@@ -6,6 +6,8 @@ import Register from './pages/Register'
 import NoteDetail from './pages/NoteDetail'
 import PublishNote from './pages/PublishNote'
 import Profile from './pages/Profile'
+import EditProfile from './pages/EditProfile'
+import EditProfileLayout from './pages/EditProfileLayout'
 import Messages from './pages/Messages'
 import Search from './pages/Search'
 
@@ -22,6 +24,8 @@ function App() {
         <Route path="/messages" element={<Messages />} />
         <Route path="/search" element={<Search />} />
       </Route>
+      {/* 编辑资料页面有自定义顶部栏，不在 Layout 中 */}
+      <Route path="/edit-profile" element={<EditProfileLayout />} />
     </Routes>
   )
 }

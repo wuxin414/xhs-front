@@ -4,6 +4,8 @@ import type {
   User,
   LoginDTO,
   RegisterDTO,
+  UserUpdateDTO,
+  UserStats,
   Note,
   NoteCreateDTO,
   Comment,
@@ -36,6 +38,16 @@ export function uploadAvatar(file: File) {
   return request.post<ApiResponse<string>>('/user/avatar', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   })
+}
+
+/** 更新用户资料（昵称、简介） */
+export function updateProfile(data: UserUpdateDTO) {
+  return request.put<ApiResponse<null>>('/user/profile', data)
+}
+
+/** 获取用户统计数据（关注、粉丝、获赞） */
+export function getUserStats() {
+  return request.get<ApiResponse<UserStats>>('/user/stats')
 }
 
 // ==================== 笔记模块 ====================
