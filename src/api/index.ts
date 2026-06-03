@@ -16,6 +16,7 @@ import type {
   NoteStats,
   FavoriteStatus,
   FollowStatus,
+  FollowUser,
 } from '../types'
 
 // ==================== 用户模块 ====================
@@ -229,6 +230,16 @@ export function toggleFollow(targetUserId: number) {
 /** 查询是否已关注某用户 */
 export function getFollowStatus(targetUserId: number) {
   return request.get<ApiResponse<FollowStatus>>(`/follow/status/${targetUserId}`)
+}
+
+/** 获取当前用户的关注列表 */
+export function getFollowingList() {
+  return request.get<ApiResponse<FollowUser[]>>('/follow/following')
+}
+
+/** 获取当前用户的粉丝列表 */
+export function getFollowerList() {
+  return request.get<ApiResponse<FollowUser[]>>('/follow/followers')
 }
 
 // ==================== 浏览记录模块 ====================

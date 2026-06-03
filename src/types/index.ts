@@ -105,6 +105,15 @@ export interface FollowStatus {
   followed: boolean
 }
 
+/** 关注/粉丝列表中的用户信息 */
+export interface FollowUser {
+  id: number
+  nickname: string
+  avatar: string | null
+  bio: string | null
+  followed: boolean
+}
+
 // ========== 收藏 ==========
 export interface FavoriteStatus {
   favorited: boolean

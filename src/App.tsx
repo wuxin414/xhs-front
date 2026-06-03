@@ -13,6 +13,7 @@ import Search from './pages/Search'
 import Market from './pages/Market'
 import Settings from './pages/Settings'
 import SwitchAccount from './pages/SwitchAccount'
+import FollowList from './pages/FollowList'
 
 function App() {
   return (
@@ -32,6 +33,8 @@ function App() {
       <Route path="/edit-profile" element={<EditProfileLayout />} />
       <Route path="/settings" element={<Settings />} />
       <Route path="/switch-account" element={<SwitchAccount />} />
+      <Route path="/following" element={<FollowList />} />
+      <Route path="/followers" element={<FollowList />} />
     </Routes>
   )
 }

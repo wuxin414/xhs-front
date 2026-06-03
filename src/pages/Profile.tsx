@@ -464,10 +464,10 @@ export default function Profile() {
         </div>
 
         <div className="profile-stats profile-stats-left">
-          <div className="profile-stat-item" style={{ cursor: 'pointer' }} onClick={() => setToast('关注列表功能开发中')}>
+          <div className="profile-stat-item" style={{ cursor: 'pointer' }} onClick={() => navigate('/following?type=following')}>
             <span className="profile-stat-num">{stats.followingCount}</span>关注
           </div>
-          <div className="profile-stat-item" style={{ cursor: 'pointer' }} onClick={() => setToast('粉丝列表功能开发中')}>
+          <div className="profile-stat-item" style={{ cursor: 'pointer' }} onClick={() => navigate('/followers?type=followers')}>
             <span className="profile-stat-num">{stats.followerCount}</span>粉丝
           </div>
           <div className="profile-stat-item"><span className="profile-stat-num">{stats.likedCount}</span>获赞与收藏</div>
