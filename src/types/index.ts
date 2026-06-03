@@ -105,6 +105,11 @@ export interface FavoriteStatus {
   favorited: boolean
 }
 
+// ========== 浏览记录 ==========
+export interface HistoryStatus {
+  recorded: boolean
+}
+
 // ========== 分页 ==========
 export interface PageResult<T> {
   total: number

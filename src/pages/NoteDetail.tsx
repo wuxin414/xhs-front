@@ -10,6 +10,7 @@ import {
   getImageUrl,
   toggleFavorite,
   getFavoriteStatus,
+  recordHistory,
 } from '../api'
 import type { Note, Comment } from '../types'
 import Toast from '../components/Toast'
@@ -83,6 +84,13 @@ export default function NoteDetail() {
       setLoading(false)
     )
   }, [loadNote, loadComments, loadLikeStatus, loadFavoriteStatus])
+
+  // 记录浏览历史（独立 effect，在 noteId 变化时触发，实时检查登录状态）
+  useEffect(() => {
+    const token = localStorage.getItem('token')
+    if (!token) return
+    recordHistory(noteId).catch(() => {})
+  }, [noteId])
 
   // 点赞/取消点赞
   const handleToggleLike = async () => {

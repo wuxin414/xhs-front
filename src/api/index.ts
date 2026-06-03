@@ -217,3 +217,17 @@ export function getMyFavorites(page = 1, size = 10) {
 export function getMyFavoriteCount() {
   return request.get<ApiResponse<{ count: number }>>('/favorite/count')
 }
+
+// ==================== 浏览记录模块 ====================
+
+/** 记录浏览（打开笔记详情时调用） */
+export function recordHistory(noteId: number) {
+  return request.post<ApiResponse<null>>(`/history/record/${noteId}`)
+}
+
+/** 获取当前用户的浏览记录列表 */
+export function getMyHistory(page = 1, size = 10) {
+  return request.get<ApiResponse<PageResult<Note>>>('/history/my-list', {
+    params: { page, size },
+  })
+}
