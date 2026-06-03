@@ -15,6 +15,10 @@ import {
   getMyFavorites,
   getMyLikes,
   getMyHistory,
+  toggleLike,
+  getLikeStatus,
+  toggleFavorite,
+  getFavoriteStatus,
 } from '../api'
 import type { User, UserStats, Note, NoteAlbum } from '../types'
 import Toast from '../components/Toast'
@@ -28,9 +32,16 @@ const EditIcon = () => (
 )
 
 // 点赞心形图标
-const HeartIcon = () => (
-  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
+const HeartIcon = ({ filled }: { filled: boolean }) => (
+  <svg viewBox="0 0 24 24" width="14" height="14" fill={filled ? 'var(--primary)' : 'none'} stroke={filled ? 'var(--primary)' : 'currentColor'} strokeWidth="2">
     <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+  </svg>
+)
+
+// 收藏星形图标
+const StarIcon = ({ filled }: { filled: boolean }) => (
+  <svg viewBox="0 0 24 24" width="14" height="14" fill={filled ? '#f5a623' : 'none'} stroke={filled ? '#f5a623' : 'currentColor'} strokeWidth="2">
+    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
   </svg>
 )
 
@@ -87,22 +98,25 @@ export default function Profile() {
   const [history, setHistory] = useState<Note[]>([])
   const [loadingHistory, setLoadingHistory] = useState(false)
 
+  // 点赞/收藏状态（全局共享，所有Tab共用）
+  const [likedIds, setLikedIds] = useState<Set<number>>(new Set())
+  const [favoritedIds, setFavoritedIds] = useState<Set<number>>(new Set())
+  const [likeCounts, setLikeCounts] = useState<Record<number, number>>({})
+
   const token = localStorage.getItem('token')
 
   // 根据当前 subTab 加载笔记
   const loadNotes = (subTab: string, colId?: number) => {
+    const handleResult = (list: Note[]) => {
+      setNotes(list)
+      if (list.length > 0) loadStatuses(list.map((n: Note) => n.id))
+    }
     if (subTab === 'public') {
-      getMyNotes(1, 100, 0).then(res => {
-        setNotes(res.data.data.list || [])
-      }).catch(() => {})
+      getMyNotes(1, 100, 0).then(res => handleResult(res.data.data.list || [])).catch(() => {})
     } else if (subTab === 'private') {
-      getMyNotes(1, 100, 1).then(res => {
-        setNotes(res.data.data.list || [])
-      }).catch(() => {})
+      getMyNotes(1, 100, 1).then(res => handleResult(res.data.data.list || [])).catch(() => {})
     } else if (subTab === 'collection' && colId) {
-      getMyNotesByCollection(1, 100, colId).then(res => {
-        setNotes(res.data.data.list || [])
-      }).catch(() => {})
+      getMyNotesByCollection(1, 100, colId).then(res => handleResult(res.data.data.list || [])).catch(() => {})
     }
   }
 
@@ -271,7 +285,9 @@ export default function Profile() {
   const loadFavorites = () => {
     setLoadingFavorites(true)
     getMyFavorites(1, 100).then(res => {
-      setFavorites(res.data.data.list || [])
+      const list = res.data.data.list || []
+      setFavorites(list)
+      if (list.length > 0) loadStatuses(list.map((n: Note) => n.id))
     }).catch(() => {
       setFavorites([])
     }).finally(() => setLoadingFavorites(false))
@@ -281,7 +297,9 @@ export default function Profile() {
   const loadLikes = () => {
     setLoadingLikes(true)
     getMyLikes(1, 100).then(res => {
-      setLikes(res.data.data.list || [])
+      const list = res.data.data.list || []
+      setLikes(list)
+      if (list.length > 0) loadStatuses(list.map((n: Note) => n.id))
     }).catch(() => {
       setLikes([])
     }).finally(() => setLoadingLikes(false))
@@ -291,10 +309,67 @@ export default function Profile() {
   const loadHistory = () => {
     setLoadingHistory(true)
     getMyHistory(1, 100).then(res => {
-      setHistory(res.data.data.list || [])
+      const list = res.data.data.list || []
+      setHistory(list)
+      if (list.length > 0) loadStatuses(list.map((n: Note) => n.id))
     }).catch(() => {
       setHistory([])
     }).finally(() => setLoadingHistory(false))
+  }
+
+  // 批量查询点赞和收藏状态
+  const loadStatuses = async (noteIds: number[]) => {
+    if (!token || noteIds.length === 0) return
+    try {
+      const [likeResults, favResults] = await Promise.all([
+        Promise.allSettled(noteIds.map(id => getLikeStatus(id))),
+        Promise.allSettled(noteIds.map(id => getFavoriteStatus(id))),
+      ])
+      const newLiked = new Set<number>()
+      const newFav = new Set<number>()
+      likeResults.forEach((r, i) => {
+        if (r.status === 'fulfilled' && r.value.data?.data?.liked) newLiked.add(noteIds[i])
+      })
+      favResults.forEach((r, i) => {
+        if (r.status === 'fulfilled' && r.value.data?.data?.favorited) newFav.add(noteIds[i])
+      })
+      setLikedIds(newLiked)
+      setFavoritedIds(newFav)
+    } catch {}
+  }
+
+  // 点赞切换
+  const handleToggleLike = async (e: React.MouseEvent, noteId: number, noteLikeCount: number) => {
+    e.stopPropagation()
+    if (!token) return
+    try {
+      const res = await toggleLike(noteId)
+      const liked = res.data.data.liked
+      setLikedIds(prev => {
+        const next = new Set(prev)
+        liked ? next.add(noteId) : next.delete(noteId)
+        return next
+      })
+      setLikeCounts(prev => ({
+        ...prev,
+        [noteId]: (prev[noteId] ?? noteLikeCount) + (liked ? 1 : -1),
+      }))
+    } catch {}
+  }
+
+  // 收藏切换
+  const handleToggleFavorite = async (e: React.MouseEvent, noteId: number) => {
+    e.stopPropagation()
+    if (!token) return
+    try {
+      const res = await toggleFavorite(noteId)
+      const favorited = res.data.data.favorited
+      setFavoritedIds(prev => {
+        const next = new Set(prev)
+        favorited ? next.add(noteId) : next.delete(noteId)
+        return next
+      })
+    } catch {}
   }
 
   // 格式化时间
@@ -406,34 +481,6 @@ export default function Profile() {
         </>
       )}
 
-      {/* ===== 功能标签卡片 ===== */}
-      <div className="profile-tags">
-        <div className="profile-tag-card" onClick={() => { setActiveTab('history'); window.scrollTo({ top: 350, behavior: 'smooth' }) }}>
-          <div className="profile-tag-label">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#666" strokeWidth="1.8">
-              <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
-            </svg>浏览记录
-          </div>
-          <div className="profile-tag-desc">看过的笔记</div>
-        </div>
-        <div className="profile-tag-card">
-          <div className="profile-tag-label">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#666" strokeWidth="1.8">
-              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-            </svg>RED创作大赛
-          </div>
-          <div className="profile-tag-desc">为新生代好作品助力</div>
-        </div>
-        <div className="profile-tag-card">
-          <div className="profile-tag-label">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#666" strokeWidth="1.8">
-              <rect x="1" y="4" width="22" height="16" rx="2" ry="2" /><line x1="1" y1="10" x2="23" y2="10" />
-            </svg>钱包
-          </div>
-          <div className="profile-tag-desc">查看详情</div>
-        </div>
-      </div>
-
       {/* ===== 内容 Tab 栏 ===== */}
       <div className="content-tabs">
         <div className={`content-tab ${activeTab === 'notes' ? 'active' : ''}`} onClick={() => setActiveTab('notes')}>笔记</div>
@@ -443,7 +490,7 @@ export default function Profile() {
             <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
           </svg>赞过
         </div>
-        <div className={`content-tab ${activeTab === 'history' ? 'active' : ''}`} onClick={() => setActiveTab('history')}>
+        <div className={`content-tab ${activeTab === 'history' ? 'active' : ''}`} onClick={() => setActiveTab('history')} style={{ marginLeft: 'auto' }}>
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2">
             <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
           </svg>看过
@@ -605,18 +652,26 @@ export default function Profile() {
                           <div className="note-card-avatar-xs">{(user.nickname || '?')[0]}</div>
                           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.nickname}</span>
                         </div>
-                        <div className="note-card-likes">
-                          <HeartIcon /><span>{note.likeCount || 0}</span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <div className="note-card-likes" style={{ gap: 2, cursor: 'pointer' }}
+                            onClick={(e) => handleToggleLike(e, note.id, note.likeCount || 0)}>
+                            <HeartIcon filled={likedIds.has(note.id)} />
+                            <span>{likeCounts[note.id] ?? note.likeCount ?? 0}</span>
+                          </div>
+                          <div className="note-card-likes" style={{ gap: 2, cursor: 'pointer' }}
+                            onClick={(e) => handleToggleFavorite(e, note.id)}>
+                            <StarIcon filled={favoritedIds.has(note.id)} />
+                          </div>
                         </div>
                       </div>
                     </div>
 
-                    {/* 操作按钮（三点菜单） */}
+                    {/* 操作按钮（三点菜单）- 右上角 */}
                     <div
                       onClick={(e) => { e.stopPropagation(); setMenuNoteId(menuNoteId === note.id ? null : note.id) }}
-                      style={{ position: 'absolute', bottom: 36, right: 6, width: 28, height: 28, borderRadius: '50%', background: 'rgba(255,255,255,0.9)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: '0 1px 3px rgba(0,0,0,0.15)', zIndex: 5 }}
+                      style={{ position: 'absolute', top: 6, right: 6, width: 28, height: 28, borderRadius: '50%', background: 'rgba(0,0,0,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', zIndex: 5 }}
                     >
-                      <svg viewBox="0 0 24 24" width="16" height="16" fill="#666">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="#fff">
                         <circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/>
                       </svg>
                     </div>
@@ -625,7 +680,7 @@ export default function Profile() {
                     {menuNoteId === note.id && (
                       <>
                         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 98 }} onClick={() => setMenuNoteId(null)} />
-                        <div style={{ position: 'absolute', bottom: 68, right: 0, background: 'var(--white)', borderRadius: 8, boxShadow: '0 4px 16px rgba(0,0,0,0.12)', zIndex: 99, minWidth: 120, overflow: 'hidden' }}>
+                        <div style={{ position: 'absolute', top: 38, right: 0, background: 'var(--white)', borderRadius: 8, boxShadow: '0 4px 16px rgba(0,0,0,0.12)', zIndex: 99, minWidth: 120, overflow: 'hidden' }}>
                           <div style={{ padding: '10px 14px', fontSize: 14, cursor: 'pointer', borderBottom: '1px solid #f0f0f0' }}
                             onClick={(e) => { e.stopPropagation(); handleToggleVisibility(note.id, note.visibility) }}>
                             {note.visibility === 0 ? '🔒 设为私密' : '🌐 设为公开'}
@@ -700,8 +755,16 @@ export default function Profile() {
                         <div className="note-card-avatar-xs">{(note.nickname || '?')[0]}</div>
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{note.nickname || `用户${note.userId}`}</span>
                       </div>
-                      <div className="note-card-likes">
-                        <HeartIcon /><span>{note.likeCount || 0}</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <div className="note-card-likes" style={{ gap: 2, cursor: 'pointer' }}
+                          onClick={(e) => handleToggleLike(e, note.id, note.likeCount || 0)}>
+                          <HeartIcon filled={likedIds.has(note.id)} />
+                          <span>{likeCounts[note.id] ?? note.likeCount ?? 0}</span>
+                        </div>
+                        <div className="note-card-likes" style={{ gap: 2, cursor: 'pointer' }}
+                          onClick={(e) => handleToggleFavorite(e, note.id)}>
+                          <StarIcon filled={favoritedIds.has(note.id)} />
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -767,8 +830,16 @@ export default function Profile() {
                         <div className="note-card-avatar-xs">{(note.nickname || '?')[0]}</div>
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{note.nickname || `用户${note.userId}`}</span>
                       </div>
-                      <div className="note-card-likes">
-                        <HeartIcon /><span>{note.likeCount || 0}</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <div className="note-card-likes" style={{ gap: 2, cursor: 'pointer' }}
+                          onClick={(e) => handleToggleLike(e, note.id, note.likeCount || 0)}>
+                          <HeartIcon filled={likedIds.has(note.id)} />
+                          <span>{likeCounts[note.id] ?? note.likeCount ?? 0}</span>
+                        </div>
+                        <div className="note-card-likes" style={{ gap: 2, cursor: 'pointer' }}
+                          onClick={(e) => handleToggleFavorite(e, note.id)}>
+                          <StarIcon filled={favoritedIds.has(note.id)} />
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -835,8 +906,16 @@ export default function Profile() {
                         <div className="note-card-avatar-xs">{(note.nickname || '?')[0]}</div>
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{note.nickname || `用户${note.userId}`}</span>
                       </div>
-                      <div className="note-card-likes">
-                        <HeartIcon /><span>{note.likeCount || 0}</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <div className="note-card-likes" style={{ gap: 2, cursor: 'pointer' }}
+                          onClick={(e) => handleToggleLike(e, note.id, note.likeCount || 0)}>
+                          <HeartIcon filled={likedIds.has(note.id)} />
+                          <span>{likeCounts[note.id] ?? note.likeCount ?? 0}</span>
+                        </div>
+                        <div className="note-card-likes" style={{ gap: 2, cursor: 'pointer' }}
+                          onClick={(e) => handleToggleFavorite(e, note.id)}>
+                          <StarIcon filled={favoritedIds.has(note.id)} />
+                        </div>
                       </div>
                     </div>
                   </div>
