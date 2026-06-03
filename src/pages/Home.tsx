@@ -1,12 +1,19 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getNoteList, getImageUrl } from '../api'
+import { getNoteList, getImageUrl, toggleFavorite, getFavoriteStatus, toggleLike, getLikeStatus } from '../api'
 import type { Note } from '../types'
 
 // 点赞心形图标
-const HeartIcon = () => (
-  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
+const HeartIcon = ({ filled }: { filled: boolean }) => (
+  <svg viewBox="0 0 24 24" width="14" height="14" fill={filled ? 'var(--primary)' : 'none'} stroke={filled ? 'var(--primary)' : 'currentColor'} strokeWidth="2">
     <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+  </svg>
+)
+
+// 收藏星形图标
+const StarIcon = ({ filled }: { filled: boolean }) => (
+  <svg viewBox="0 0 24 24" width="14" height="14" fill={filled ? '#f5a623' : 'none'} stroke={filled ? '#f5a623' : 'currentColor'} strokeWidth="2">
+    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
   </svg>
 )
 
@@ -18,7 +25,11 @@ export default function Home() {
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [hasMore, setHasMore] = useState(true)
+  const [favoritedIds, setFavoritedIds] = useState<Set<number>>(new Set())
+  const [likedIds, setLikedIds] = useState<Set<number>>(new Set())
+  const [likeCounts, setLikeCounts] = useState<Record<number, number>>({})
   const loadRef = useRef<HTMLDivElement>(null)
+  const isLoggedIn = !!localStorage.getItem('token')
 
   useEffect(() => {
     fetchNotes(1)
@@ -31,6 +42,12 @@ export default function Home() {
       setTotal(t)
       if (p === 1) {
         setNotes(list)
+        // 首屏加载时批量查询收藏状态和点赞状态
+        if (isLoggedIn && list.length > 0) {
+          const ids = list.map((n: Note) => n.id)
+          loadFavoriteStatuses(ids)
+          loadLikeStatuses(ids)
+        }
       } else {
         setNotes((prev) => [...prev, ...list])
       }
@@ -40,6 +57,94 @@ export default function Home() {
     } finally {
       setLoading(false)
       setLoadingMore(false)
+    }
+  }
+
+  // 批量查询收藏状态
+  const loadFavoriteStatuses = async (noteIds: number[]) => {
+    try {
+      const results = await Promise.allSettled(
+        noteIds.map(id => getFavoriteStatus(id))
+      )
+      const newFavoritedIds = new Set<number>()
+      results.forEach((result, idx) => {
+        if (result.status === 'fulfilled' && result.value.data?.data?.favorited) {
+          newFavoritedIds.add(noteIds[idx])
+        }
+      })
+      setFavoritedIds(newFavoritedIds)
+    } catch {
+      // 静默
+    }
+  }
+
+  // 批量查询点赞状态
+  const loadLikeStatuses = async (noteIds: number[]) => {
+    try {
+      const results = await Promise.allSettled(
+        noteIds.map(id => getLikeStatus(id))
+      )
+      const newLikedIds = new Set<number>()
+      results.forEach((result, idx) => {
+        if (result.status === 'fulfilled' && result.value.data?.data?.liked) {
+          newLikedIds.add(noteIds[idx])
+        }
+      })
+      setLikedIds(newLikedIds)
+    } catch {
+      // 静默
+    }
+  }
+
+  // 点击点赞
+  const handleToggleLike = async (e: React.MouseEvent, noteId: number) => {
+    e.stopPropagation()
+    if (!isLoggedIn) {
+      navigate('/login')
+      return
+    }
+    try {
+      const res = await toggleLike(noteId)
+      const liked = res.data.data.liked
+      setLikedIds(prev => {
+        const next = new Set(prev)
+        if (liked) {
+          next.add(noteId)
+        } else {
+          next.delete(noteId)
+        }
+        return next
+      })
+      setLikeCounts(prev => ({
+        ...prev,
+        [noteId]: (prev[noteId] || (notes.find(n => n.id === noteId)?.likeCount || 0)) + (liked ? 1 : -1),
+      }))
+    } catch {
+      // 静默
+    }
+  }
+
+  // 点击收藏
+  const handleToggleFavorite = async (e: React.MouseEvent, noteId: number) => {
+    e.stopPropagation()
+    if (!isLoggedIn) {
+      navigate('/login')
+      return
+    }
+    try {
+      const res = await toggleFavorite(noteId)
+      const favorited = res.data.data.favorited
+      setFavoritedIds(prev => {
+        const next = new Set(prev)
+        if (favorited) {
+          next.add(noteId)
+        } else {
+          next.delete(noteId)
+        }
+        return next
+      })
+    } catch {
+      // 静默
     }
   }
 
@@ -194,7 +299,7 @@ export default function Home() {
                 )}
               </div>
 
-              {/* 底部信息：用户名 + 点赞 */}
+              {/* 底部信息：用户名 + 点赞 + 收藏 */}
               <div className="note-card-info">
                 <div className="note-card-user">
                   <div className="note-card-avatar-xs">
@@ -204,9 +309,22 @@ export default function Home() {
                     {note.nickname || `用户${note.userId}`}
                   </span>
                 </div>
-                <div className="note-card-likes">
-                  <HeartIcon />
-                  <span>{note.likeCount || 0}</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div
+                    className="note-card-likes"
+                    style={{ gap: 2, cursor: 'pointer' }}
+                    onClick={(e) => handleToggleLike(e, note.id)}
+                  >
+                    <HeartIcon filled={likedIds.has(note.id)} />
+                    <span>{likeCounts[note.id] ?? note.likeCount ?? 0}</span>
+                  </div>
+                  <div
+                    className="note-card-likes"
+                    style={{ gap: 2, cursor: 'pointer' }}
+                    onClick={(e) => handleToggleFavorite(e, note.id)}
+                  >
+                    <StarIcon filled={favoritedIds.has(note.id)} />
+                  </div>
                 </div>
               </div>
             </div>

@@ -12,6 +12,8 @@ import {
   addNoteToCollection,
   removeNoteFromCollection,
   createCollection,
+  getMyFavorites,
+  getMyLikes,
 } from '../api'
 import type { User, UserStats, Note, NoteAlbum } from '../types'
 import Toast from '../components/Toast'
@@ -71,6 +73,14 @@ export default function Profile() {
 
   // 合集详情状态：选中合集后展示该合集下的笔记
   const [selectedCollection, setSelectedCollection] = useState<NoteAlbum | null>(null)
+
+  // 收藏列表状态
+  const [favorites, setFavorites] = useState<Note[]>([])
+  const [loadingFavorites, setLoadingFavorites] = useState(false)
+
+  // 赞过列表状态
+  const [likes, setLikes] = useState<Note[]>([])
+  const [loadingLikes, setLoadingLikes] = useState(false)
 
   const token = localStorage.getItem('token')
 
@@ -139,6 +149,16 @@ export default function Profile() {
       loadNotes(noteSubTab)
     }
   }, [noteSubTab, activeTab])
+
+  // 切换到收藏/赞过Tab时加载列表
+  useEffect(() => {
+    if (!token || loading) return
+    if (activeTab === 'favorites') {
+      loadFavorites()
+    } else if (activeTab === 'likes') {
+      loadLikes()
+    }
+  }, [activeTab])
 
   const handleLogout = () => {
     localStorage.removeItem('token')
@@ -238,6 +258,26 @@ export default function Profile() {
   const handleExitCollection = () => {
     setSelectedCollection(null)
     setNotes([])
+  }
+
+  // 加载收藏列表
+  const loadFavorites = () => {
+    setLoadingFavorites(true)
+    getMyFavorites(1, 100).then(res => {
+      setFavorites(res.data.data.list || [])
+    }).catch(() => {
+      setFavorites([])
+    }).finally(() => setLoadingFavorites(false))
+  }
+
+  // 加载赞过列表
+  const loadLikes = () => {
+    setLoadingLikes(true)
+    getMyLikes(1, 100).then(res => {
+      setLikes(res.data.data.list || [])
+    }).catch(() => {
+      setLikes([])
+    }).finally(() => setLoadingLikes(false))
   }
 
   // 格式化时间
@@ -575,6 +615,140 @@ export default function Profile() {
                         </div>
                       </>
                     )}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )
+      )}
+
+      {/* ===== 收藏列表 ===== */}
+      {activeTab === 'favorites' && (
+        loadingFavorites ? (
+          <div className="loading-spinner" style={{ padding: 40 }}>
+            <div className="spinner" />
+          </div>
+        ) : favorites.length === 0 ? (
+          <div className="profile-empty-notes">
+            <svg className="profile-empty-illus" viewBox="0 0 120 110">
+              <rect x="25" y="10" width="70" height="55" rx="8" fill="#f0f0f0" stroke="#ddd" strokeWidth="1"/>
+              <polygon points="60,25 67,40 83,43 72,55 75,70 60,62 45,70 48,55 37,43 53,40" fill="#e8e8e8" stroke="#ccc" strokeWidth="1"/>
+            </svg>
+            <div className="profile-empty-text">还没有收藏笔记</div>
+            <button className="profile-empty-btn" onClick={() => navigate('/')}>去发现</button>
+          </div>
+        ) : (
+          <div style={{ padding: '6px', background: 'var(--white)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 6 }}>
+              {favorites.map((note) => {
+                const images = getImages(note.images)
+                const aspectRatio = images.length > 0
+                  ? (note.id % 3 === 0 ? '140%' : note.id % 3 === 1 ? '125%' : '150%')
+                  : '130%'
+
+                return (
+                  <div key={note.id} className="note-card" onClick={() => navigate(`/note/${note.id}`)}>
+                    <div className="note-card-img-wrap" style={{ paddingTop: aspectRatio }}>
+                      {images.length > 0 ? (
+                        <>
+                          <img src={getImageUrl(images[0])} alt={note.title}
+                            style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+                            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }} />
+                          {images.length > 1 && (
+                            <span style={{ position: 'absolute', top: 8, right: 8, color: '#fff', fontSize: 11, display: 'flex', alignItems: 'center', gap: 3, textShadow: '0 1px 2px rgba(0,0,0,0.3)' }}>
+                              <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
+                                <rect x="3" y="3" width="18" height="18" rx="4" fill="rgba(0,0,0,0.35)" />
+                                <rect x="6" y="6" width="6" height="6" rx="1.5" fill="rgba(255,255,255,0.85)"/>
+                                <rect x="12" y="12" width="6" height="6" rx="1.5" fill="rgba(255,255,255,0.85)"/>
+                              </svg>
+                            </span>
+                          )}
+                          <div className="note-card-title-overlay">{note.title}</div>
+                        </>
+                      ) : (
+                        <>
+                          <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', background: `linear-gradient(${['#ffecd2,#fcb69f','#a1c4fd,#c2e9fb','#d299c2,#fef9d7','#89f7fe,#66a6ff'][note.id % 4]})` }} />
+                          <div className="note-card-title-overlay">{note.title || '(无标题)'}</div>
+                        </>
+                      )}
+                    </div>
+                    <div className="note-card-info">
+                      <div className="note-card-user">
+                        <div className="note-card-avatar-xs">{(note.nickname || '?')[0]}</div>
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{note.nickname || `用户${note.userId}`}</span>
+                      </div>
+                      <div className="note-card-likes">
+                        <HeartIcon /><span>{note.likeCount || 0}</span>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )
+      )}
+
+      {/* ===== 赞过列表 ===== */}
+      {activeTab === 'likes' && (
+        loadingLikes ? (
+          <div className="loading-spinner" style={{ padding: 40 }}>
+            <div className="spinner" />
+          </div>
+        ) : likes.length === 0 ? (
+          <div className="profile-empty-notes">
+            <svg className="profile-empty-illus" viewBox="0 0 120 110">
+              <rect x="25" y="10" width="70" height="55" rx="8" fill="#f0f0f0" stroke="#ddd" strokeWidth="1"/>
+              <path d="M60 25 C60 25 55 35 55 42 C55 49 60 52 60 55 C60 52 65 49 65 42 C65 35 60 25 60 25Z" fill="#e8e8e8" stroke="#ccc" strokeWidth="1"/>
+            </svg>
+            <div className="profile-empty-text">还没有赞过的笔记</div>
+            <button className="profile-empty-btn" onClick={() => navigate('/')}>去发现</button>
+          </div>
+        ) : (
+          <div style={{ padding: '6px', background: 'var(--white)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 6 }}>
+              {likes.map((note) => {
+                const images = getImages(note.images)
+                const aspectRatio = images.length > 0
+                  ? (note.id % 3 === 0 ? '140%' : note.id % 3 === 1 ? '125%' : '150%')
+                  : '130%'
+
+                return (
+                  <div key={note.id} className="note-card" onClick={() => navigate(`/note/${note.id}`)}>
+                    <div className="note-card-img-wrap" style={{ paddingTop: aspectRatio }}>
+                      {images.length > 0 ? (
+                        <>
+                          <img src={getImageUrl(images[0])} alt={note.title}
+                            style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+                            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }} />
+                          {images.length > 1 && (
+                            <span style={{ position: 'absolute', top: 8, right: 8, color: '#fff', fontSize: 11, display: 'flex', alignItems: 'center', gap: 3, textShadow: '0 1px 2px rgba(0,0,0,0.3)' }}>
+                              <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
+                                <rect x="3" y="3" width="18" height="18" rx="4" fill="rgba(0,0,0,0.35)" />
+                                <rect x="6" y="6" width="6" height="6" rx="1.5" fill="rgba(255,255,255,0.85)"/>
+                                <rect x="12" y="12" width="6" height="6" rx="1.5" fill="rgba(255,255,255,0.85)"/>
+                              </svg>
+                            </span>
+                          )}
+                          <div className="note-card-title-overlay">{note.title}</div>
+                        </>
+                      ) : (
+                        <>
+                          <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', background: `linear-gradient(${['#ffecd2,#fcb69f','#a1c4fd,#c2e9fb','#d299c2,#fef9d7','#89f7fe,#66a6ff'][note.id % 4]})` }} />
+                          <div className="note-card-title-overlay">{note.title || '(无标题)'}</div>
+                        </>
+                      )}
+                    </div>
+                    <div className="note-card-info">
+                      <div className="note-card-user">
+                        <div className="note-card-avatar-xs">{(note.nickname || '?')[0]}</div>
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{note.nickname || `用户${note.userId}`}</span>
+                      </div>
+                      <div className="note-card-likes">
+                        <HeartIcon /><span>{note.likeCount || 0}</span>
+                      </div>
+                    </div>
                   </div>
                 )
               })}

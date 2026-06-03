@@ -8,6 +8,8 @@ import {
   toggleLike,
   getLikeStatus,
   getImageUrl,
+  toggleFavorite,
+  getFavoriteStatus,
 } from '../api'
 import type { Note, Comment } from '../types'
 import Toast from '../components/Toast'
@@ -22,6 +24,7 @@ export default function NoteDetail() {
   const [loading, setLoading] = useState(true)
   const [liked, setLiked] = useState(false)
   const [likeCount, setLikeCount] = useState(0)
+  const [favorited, setFavorited] = useState(false)
   const [toast, setToast] = useState('')
 
   // 评论输入
@@ -64,11 +67,22 @@ export default function NoteDetail() {
     }
   }, [noteId, isLoggedIn])
 
+  // 加载收藏状态
+  const loadFavoriteStatus = useCallback(async () => {
+    if (!isLoggedIn) return
+    try {
+      const res = await getFavoriteStatus(noteId)
+      setFavorited(res.data.data.favorited)
+    } catch {
+      // 静默
+    }
+  }, [noteId, isLoggedIn])
+
   useEffect(() => {
-    Promise.all([loadNote(), loadComments(), loadLikeStatus()]).finally(() =>
+    Promise.all([loadNote(), loadComments(), loadLikeStatus(), loadFavoriteStatus()]).finally(() =>
       setLoading(false)
     )
-  }, [loadNote, loadComments, loadLikeStatus])
+  }, [loadNote, loadComments, loadLikeStatus, loadFavoriteStatus])
 
   // 点赞/取消点赞
   const handleToggleLike = async () => {
@@ -82,6 +96,23 @@ export default function NoteDetail() {
       const newLiked = res.data.data.liked
       setLiked(newLiked)
       setLikeCount((prev) => (newLiked ? prev + 1 : prev - 1))
+    } catch {
+      setToast('操作失败')
+    }
+  }
+
+  // 收藏/取消收藏
+  const handleToggleFavorite = async () => {
+    if (!isLoggedIn) {
+      setToast('请先登录')
+      setTimeout(() => navigate('/login'), 1000)
+      return
+    }
+    try {
+      const res = await toggleFavorite(noteId)
+      const newFavorited = res.data.data.favorited
+      setFavorited(newFavorited)
+      setToast(newFavorited ? '已收藏' : '已取消收藏')
     } catch {
       setToast('操作失败')
     }
@@ -291,12 +322,12 @@ export default function NoteDetail() {
           </div>
         )}
 
-        {/* 点赞按钮 */}
+        {/* 点赞 + 收藏按钮 */}
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: 16,
+            gap: 12,
             marginTop: 24,
             paddingTop: 16,
             borderTop: '1px solid var(--border)',
@@ -315,6 +346,7 @@ export default function NoteDetail() {
               color: liked ? 'var(--primary)' : 'var(--text-secondary)',
               fontSize: 14,
               transition: 'all 0.2s',
+              cursor: 'pointer',
             }}
           >
             <svg
@@ -329,6 +361,35 @@ export default function NoteDetail() {
             </svg>
             <span>{liked ? '已点赞' : '点赞'}</span>
             <span style={{ fontWeight: 600 }}>{likeCount}</span>
+          </button>
+
+          <button
+            onClick={handleToggleFavorite}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              background: 'none',
+              padding: '8px 16px',
+              borderRadius: 20,
+              border: favorited ? '1px solid #f5a623' : '1px solid var(--border)',
+              color: favorited ? '#f5a623' : 'var(--text-secondary)',
+              fontSize: 14,
+              transition: 'all 0.2s',
+              cursor: 'pointer',
+            }}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill={favorited ? '#f5a623' : 'none'}
+              stroke={favorited ? '#f5a623' : 'currentColor'}
+              strokeWidth="2"
+            >
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+            <span>{favorited ? '已收藏' : '收藏'}</span>
           </button>
         </div>
       </div>

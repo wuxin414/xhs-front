@@ -14,6 +14,7 @@ import type {
   PageResult,
   Collection as NoteAlbum,
   NoteStats,
+  FavoriteStatus,
 } from '../types'
 
 // ==================== 用户模块 ====================
@@ -107,6 +108,13 @@ export function getLikeStatus(noteId: number) {
   return request.get<ApiResponse<LikeStatus>>(`/like/status/${noteId}`)
 }
 
+/** 获取当前用户赞过的笔记列表 */
+export function getMyLikes(page = 1, size = 10) {
+  return request.get<ApiResponse<PageResult<Note>>>('/like/my-list', {
+    params: { page, size },
+  })
+}
+
 // ==================== 文件上传 ====================
 
 /** 上传图片，返回图片路径 */
@@ -184,4 +192,28 @@ export function removeNoteFromCollection(noteId: number, collectionId: number) {
 /** 获取笔记所属的合集ID列表 */
 export function getNoteCollectionIds(noteId: number) {
   return request.get<ApiResponse<number[]>>(`/collection/note-collections/${noteId}`)
+}
+
+// ==================== 收藏模块 ====================
+
+/** 收藏/取消收藏笔记（toggle） */
+export function toggleFavorite(noteId: number) {
+  return request.post<ApiResponse<FavoriteStatus>>(`/favorite/toggle/${noteId}`)
+}
+
+/** 检查是否已收藏 */
+export function getFavoriteStatus(noteId: number) {
+  return request.get<ApiResponse<FavoriteStatus>>(`/favorite/status/${noteId}`)
+}
+
+/** 获取当前用户的收藏笔记列表 */
+export function getMyFavorites(page = 1, size = 10) {
+  return request.get<ApiResponse<PageResult<Note>>>('/favorite/my-list', {
+    params: { page, size },
+  })
+}
+
+/** 获取当前用户的收藏数 */
+export function getMyFavoriteCount() {
+  return request.get<ApiResponse<{ count: number }>>('/favorite/count')
 }

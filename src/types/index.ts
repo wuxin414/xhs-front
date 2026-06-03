@@ -100,6 +100,11 @@ export interface LikeStatus {
   liked: boolean
 }
 
+// ========== 收藏 ==========
+export interface FavoriteStatus {
+  favorited: boolean
+}
+
 // ========== 分页 ==========
 export interface PageResult<T> {
   total: number
