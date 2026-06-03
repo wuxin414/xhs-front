@@ -151,8 +151,9 @@ export default function Navbar() {
                 : location.pathname === '/login' ? '登录'
                   : location.pathname === '/register' ? '注册'
                     : location.pathname === '/publish' ? '发布笔记'
-                      : location.pathname === '/profile' ? '个人中心'
-                        : location.pathname === '/messages' ? '消息'
+                    : location.pathname === '/profile' ? '个人中心'
+                      : location.pathname === '/messages' ? '消息'
+                        : location.pathname === '/market' ? '市集'
                           : ''
                 }
             </span>

@@ -10,6 +10,7 @@ import EditProfile from './pages/EditProfile'
 import EditProfileLayout from './pages/EditProfileLayout'
 import Messages from './pages/Messages'
 import Search from './pages/Search'
+import Market from './pages/Market'
 import Settings from './pages/Settings'
 import SwitchAccount from './pages/SwitchAccount'
 
@@ -24,6 +25,7 @@ function App() {
         <Route path="/publish" element={<PublishNote />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/messages" element={<Messages />} />
+        <Route path="/market" element={<Market />} />
         <Route path="/search" element={<Search />} />
       </Route>
       {/* 编辑资料/设置页面有自定义顶部栏，不在 Layout 中 */}
