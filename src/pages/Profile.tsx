@@ -649,7 +649,12 @@ export default function Profile() {
                       </div>
                       <div className="note-card-info">
                         <div className="note-card-user">
-                          <div className="note-card-avatar-xs">{(user.nickname || '?')[0]}</div>
+                          {user.avatar ? (
+                            <img src={getImageUrl(user.avatar)} className="note-card-avatar-xs" style={{ objectFit: 'cover' }}
+                              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }} />
+                          ) : (
+                            <div className="note-card-avatar-xs">{(user.nickname || '?')[0]}</div>
+                          )}
                           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.nickname}</span>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -752,7 +757,12 @@ export default function Profile() {
                     </div>
                     <div className="note-card-info">
                       <div className="note-card-user">
-                        <div className="note-card-avatar-xs">{(note.nickname || '?')[0]}</div>
+                        {note.avatar ? (
+                          <img src={getImageUrl(note.avatar)} className="note-card-avatar-xs" style={{ objectFit: 'cover' }}
+                            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }} />
+                        ) : (
+                          <div className="note-card-avatar-xs">{(note.nickname || '?')[0]}</div>
+                        )}
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{note.nickname || `用户${note.userId}`}</span>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -827,7 +837,12 @@ export default function Profile() {
                     </div>
                     <div className="note-card-info">
                       <div className="note-card-user">
-                        <div className="note-card-avatar-xs">{(note.nickname || '?')[0]}</div>
+                        {note.avatar ? (
+                          <img src={getImageUrl(note.avatar)} className="note-card-avatar-xs" style={{ objectFit: 'cover' }}
+                            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }} />
+                        ) : (
+                          <div className="note-card-avatar-xs">{(note.nickname || '?')[0]}</div>
+                        )}
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{note.nickname || `用户${note.userId}`}</span>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -903,7 +918,12 @@ export default function Profile() {
                     </div>
                     <div className="note-card-info">
                       <div className="note-card-user">
-                        <div className="note-card-avatar-xs">{(note.nickname || '?')[0]}</div>
+                        {note.avatar ? (
+                          <img src={getImageUrl(note.avatar)} className="note-card-avatar-xs" style={{ objectFit: 'cover' }}
+                            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }} />
+                        ) : (
+                          <div className="note-card-avatar-xs">{(note.nickname || '?')[0]}</div>
+                        )}
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{note.nickname || `用户${note.userId}`}</span>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

@@ -302,9 +302,19 @@ export default function Home() {
               {/* 底部信息：用户名 + 点赞 + 收藏 */}
               <div className="note-card-info">
                 <div className="note-card-user">
-                  <div className="note-card-avatar-xs">
-                    {(note.nickname || '?')[0]}
-                  </div>
+                  {note.avatar ? (
+                    <img
+                      src={getImageUrl(note.avatar)}
+                      className="note-card-avatar-xs"
+                      style={{ objectFit: 'cover' }}
+                      alt=""
+                      onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                    />
+                  ) : (
+                    <div className="note-card-avatar-xs">
+                      {(note.nickname || '?')[0]}
+                    </div>
+                  )}
                   <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {note.nickname || `用户${note.userId}`}
                   </span>

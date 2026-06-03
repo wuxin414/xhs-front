@@ -290,9 +290,18 @@ export default function NoteDetail() {
             marginBottom: 16,
           }}
         >
-          <div className="navbar-avatar-placeholder" style={{ width: 36, height: 36, fontSize: 15 }}>
-            {note.nickname?.charAt(0)?.toUpperCase() || 'U'}
-          </div>
+          {note.avatar ? (
+            <img
+              src={getImageUrl(note.avatar)}
+              alt=""
+              style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover' }}
+              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+            />
+          ) : (
+            <div className="navbar-avatar-placeholder" style={{ width: 36, height: 36, fontSize: 15 }}>
+              {note.nickname?.charAt(0)?.toUpperCase() || 'U'}
+            </div>
+          )}
           <div>
             <div style={{ fontSize: 14, fontWeight: 600 }}>
               {note.nickname || '匿名用户'}
@@ -418,12 +427,21 @@ export default function NoteDetail() {
               <div key={comment.id} style={{ marginBottom: 16 }}>
                 {/* 一级评论 */}
                 <div style={{ display: 'flex', gap: 10 }}>
-                  <div
-                    className="navbar-avatar-placeholder"
-                    style={{ width: 32, height: 32, fontSize: 13, flexShrink: 0 }}
-                  >
-                    {comment.nickname?.charAt(0)?.toUpperCase() || 'U'}
-                  </div>
+                  {comment.avatar ? (
+                    <img
+                      src={getImageUrl(comment.avatar)}
+                      alt=""
+                      style={{ width: 32, height: 32, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
+                      onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                    />
+                  ) : (
+                    <div
+                      className="navbar-avatar-placeholder"
+                      style={{ width: 32, height: 32, fontSize: 13, flexShrink: 0 }}
+                    >
+                      {comment.nickname?.charAt(0)?.toUpperCase() || 'U'}
+                    </div>
+                  )}
                   <div style={{ flex: 1 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                       <span style={{ fontSize: 13, fontWeight: 600 }}>
@@ -476,12 +494,21 @@ export default function NoteDetail() {
                         key={reply.id}
                         style={{ display: 'flex', gap: 8, marginBottom: 12 }}
                       >
-                        <div
-                          className="navbar-avatar-placeholder"
-                          style={{ width: 24, height: 24, fontSize: 11, flexShrink: 0 }}
-                        >
-                          {reply.nickname?.charAt(0)?.toUpperCase() || 'U'}
-                        </div>
+                        {reply.avatar ? (
+                          <img
+                            src={getImageUrl(reply.avatar)}
+                            alt=""
+                            style={{ width: 24, height: 24, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
+                            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                          />
+                        ) : (
+                          <div
+                            className="navbar-avatar-placeholder"
+                            style={{ width: 24, height: 24, fontSize: 11, flexShrink: 0 }}
+                          >
+                            {reply.nickname?.charAt(0)?.toUpperCase() || 'U'}
+                          </div>
+                        )}
                         <div style={{ flex: 1 }}>
                           <div
                             style={{
