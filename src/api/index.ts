@@ -48,6 +48,13 @@ export function getNoteDetail(id: number) {
   return request.get<ApiResponse<Note>>(`/note/detail/${id}`)
 }
 
+/** 搜索笔记 */
+export function searchNotes(keyword: string, page = 1, size = 10) {
+  return request.get<ApiResponse<PageResult<Note>>>('/note/search', {
+    params: { keyword, page, size },
+  })
+}
+
 // ==================== 评论模块 ====================
 
 /** 发布评论 / 回复 */

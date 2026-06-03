@@ -7,6 +7,7 @@ import NoteDetail from './pages/NoteDetail'
 import PublishNote from './pages/PublishNote'
 import Profile from './pages/Profile'
 import Messages from './pages/Messages'
+import Search from './pages/Search'
 
 function App() {
   return (
@@ -19,6 +20,7 @@ function App() {
         <Route path="/publish" element={<PublishNote />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/messages" element={<Messages />} />
+        <Route path="/search" element={<Search />} />
       </Route>
     </Routes>
   )

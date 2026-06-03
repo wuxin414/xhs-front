@@ -63,7 +63,7 @@ export default function Navbar() {
               </svg>
             </div>
 
-            <div className="navbar-search" onClick={() => {}}>
+            <div className="navbar-search" onClick={() => navigate('/search')}>
               <SearchIcon />
               <span>搜索小红书</span>
             </div>
@@ -71,7 +71,7 @@ export default function Navbar() {
             <div className="navbar-actions">
               <div
                 style={{ width: 34, height: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
-                onClick={() => {}}
+                onClick={() => navigate('/search')}
               >
                 <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#333" strokeWidth="2">
                   <circle cx="11" cy="11" r="8" />
@@ -127,6 +127,7 @@ export default function Navbar() {
             </div>
             <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--text)' }}>
               {location.pathname.startsWith('/note') ? '笔记详情'
+                : location.pathname.startsWith('/search') ? '搜索'
                 : location.pathname === '/login' ? '登录'
                   : location.pathname === '/register' ? '注册'
                     : location.pathname === '/publish' ? '发布笔记'
