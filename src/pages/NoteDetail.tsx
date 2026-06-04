@@ -342,6 +342,10 @@ export default function NoteDetail() {
             marginBottom: 16,
           }}
         >
+          <div
+            onClick={() => note.userId && navigate(`/profile/${note.userId}`)}
+            style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, cursor: note.userId ? 'pointer' : 'default' }}
+          >
           {note.avatar ? (
             <img
               src={getImageUrl(note.avatar)}
@@ -361,6 +365,7 @@ export default function NoteDetail() {
             <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
               {formatTime(note.createTime)}
             </div>
+          </div>
           </div>
           {/* 关注按钮 + 发私信 - 不显示给自己 */}
           {isLoggedIn && currentUser && currentUser.id !== note.userId && (
@@ -521,24 +526,19 @@ export default function NoteDetail() {
               <div key={comment.id} style={{ marginBottom: 16 }}>
                 {/* 一级评论 */}
                 <div style={{ display: 'flex', gap: 10 }}>
-                  {comment.avatar ? (
-                    <img
-                      src={getImageUrl(comment.avatar)}
-                      alt=""
-                      style={{ width: 32, height: 32, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
-                      onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
-                    />
-                  ) : (
-                    <div
-                      className="navbar-avatar-placeholder"
-                      style={{ width: 32, height: 32, fontSize: 13, flexShrink: 0 }}
-                    >
-                      {comment.nickname?.charAt(0)?.toUpperCase() || 'U'}
-                    </div>
-                  )}
+                  <img
+                    src={getImageUrl(comment.avatar)}
+                    alt=""
+                    style={{ width: 32, height: 32, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, cursor: comment.userId ? 'pointer' : 'default' }}
+                    onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                    onClick={() => comment.userId && navigate(`/profile/${comment.userId}`)}
+                  />
                   <div style={{ flex: 1 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                      <span style={{ fontSize: 13, fontWeight: 600 }}>
+                      <span
+                        style={{ fontSize: 13, fontWeight: 600, cursor: comment.userId ? 'pointer' : 'default' }}
+                        onClick={() => comment.userId && navigate(`/profile/${comment.userId}`)}
+                      >
                         {comment.nickname || '匿名'}
                       </span>
                       <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
@@ -592,8 +592,9 @@ export default function NoteDetail() {
                           <img
                             src={getImageUrl(reply.avatar)}
                             alt=""
-                            style={{ width: 24, height: 24, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
+                            style={{ width: 24, height: 24, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, cursor: reply.userId ? 'pointer' : 'default' }}
                             onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                            onClick={() => reply.userId && navigate(`/profile/${reply.userId}`)}
                           />
                         ) : (
                           <div
@@ -612,7 +613,10 @@ export default function NoteDetail() {
                               marginBottom: 2,
                             }}
                           >
-                            <span style={{ fontSize: 12, fontWeight: 600 }}>
+                            <span
+                              style={{ fontSize: 12, fontWeight: 600, cursor: reply.userId ? 'pointer' : 'default' }}
+                              onClick={() => reply.userId && navigate(`/profile/${reply.userId}`)}
+                            >
                               {reply.nickname || '匿名'}
                             </span>
                             <span style={{ fontSize: 10, color: 'var(--text-secondary)' }}>

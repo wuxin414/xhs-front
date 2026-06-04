@@ -41,6 +41,11 @@ export function getUserInfo() {
   return request.get<ApiResponse<User>>('/user/info')
 }
 
+/** 根据用户ID获取他人公开信息（查看主页用） */
+export function getUserInfoById(userId: number) {
+  return request.get<ApiResponse<User>>(`/user/info/${userId}`)
+}
+
 /** 上传用户头像 */
 export function uploadAvatar(file: File) {
   const formData = new FormData()
@@ -58,6 +63,11 @@ export function updateProfile(data: UserUpdateDTO) {
 /** 获取用户统计数据（关注、粉丝、获赞） */
 export function getUserStats() {
   return request.get<ApiResponse<UserStats>>('/user/stats')
+}
+
+/** 根据用户ID获取他人统计数据（关注、粉丝、获赞） */
+export function getUserStatsById(userId: number) {
+  return request.get<ApiResponse<UserStats>>(`/user/stats/${userId}`)
 }
 
 // ==================== 笔记模块 ====================
@@ -83,6 +93,13 @@ export function getNoteDetail(id: number) {
 export function searchNotes(keyword: string, page = 1, size = 10) {
   return request.get<ApiResponse<PageResult<Note>>>('/note/search', {
     params: { keyword, page, size },
+  })
+}
+
+/** 获取某用户的公开笔记列表（查看他人主页用） */
+export function getUserPublicNotes(userId: number, page = 1, size = 10) {
+  return request.get<ApiResponse<PageResult<Note>>>('/note/user-list/' + userId, {
+    params: { page, size },
   })
 }
 
@@ -245,14 +262,14 @@ export function getFollowStatus(targetUserId: number) {
   return request.get<ApiResponse<FollowStatus>>(`/follow/status/${targetUserId}`)
 }
 
-/** 获取当前用户的关注列表 */
-export function getFollowingList() {
-  return request.get<ApiResponse<FollowUser[]>>('/follow/following')
+/** 获取关注列表，不传 userId 则查自己的 */
+export function getFollowingList(userId?: number) {
+  return request.get<ApiResponse<FollowUser[]>>('/follow/following' + (userId ? `?userId=${userId}` : ''))
 }
 
-/** 获取当前用户的粉丝列表 */
-export function getFollowerList() {
-  return request.get<ApiResponse<FollowUser[]>>('/follow/followers')
+/** 获取粉丝列表，不传 userId 则查自己的 */
+export function getFollowerList(userId?: number) {
+  return request.get<ApiResponse<FollowUser[]>>('/follow/followers' + (userId ? `?userId=${userId}` : ''))
 }
 
 // ==================== 浏览记录模块 ====================

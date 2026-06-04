@@ -26,6 +26,7 @@ function App() {
         <Route path="/note/:id" element={<NoteDetail />} />
         <Route path="/publish" element={<PublishNote />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/profile/:userId" element={<Profile />} />
         <Route path="/messages" element={<Messages />} />
         <Route path="/market" element={<Market />} />
         <Route path="/search" element={<Search />} />

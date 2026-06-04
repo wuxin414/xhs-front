@@ -100,7 +100,9 @@ export default function BottomBar() {
         const isActive =
           tab.path === '/'
             ? path === '/'
-            : path.startsWith(tab.path)
+            : tab.path === '/profile'
+              ? path === '/profile'  // 只有精确匹配自己的主页才高亮"我"
+              : path.startsWith(tab.path)
 
         const Icon = tab.Icon!
 

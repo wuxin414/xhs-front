@@ -1,8 +1,10 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { useNavigate, useLocation, useParams } from 'react-router-dom'
 import {
   getUserInfo,
   getUserStats,
+  getUserInfoById,
+  getUserStatsById,
   getImageUrl,
   getMyNotes,
   getMyNotesByCollection,
@@ -15,10 +17,13 @@ import {
   getMyFavorites,
   getMyLikes,
   getMyHistory,
+  getUserPublicNotes,
   toggleLike,
   getLikeStatus,
   toggleFavorite,
   getFavoriteStatus,
+  toggleFollow,
+  getFollowStatus,
 } from '../api'
 import type { User, UserStats, Note, NoteAlbum } from '../types'
 import Toast from '../components/Toast'
@@ -62,11 +67,16 @@ const BackIcon = () => (
 export default function Profile() {
   const navigate = useNavigate()
   const location = useLocation()
+  const { userId: profileUserId } = useParams<{ userId?: string }>()
+  const me = (() => { try { return JSON.parse(localStorage.getItem('user') || '{}') } catch { return {} } })()
+  // 是否为查看他人主页模式
+  const isOtherUser = !!profileUserId && Number(profileUserId) !== (me?.id ?? -1)
   const [user, setUser] = useState<User | null>(null)
   const [stats, setStats] = useState<UserStats>({ followingCount: 0, followerCount: 0, likedCount: 0 })
   const [loading, setLoading] = useState(true)
   const [toast, setToast] = useState('')
   const [activeTab, setActiveTab] = useState<'notes' | 'favorites' | 'likes' | 'history'>('notes')
+  const [followed, setFollowed] = useState(false)
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
 
   // 笔记栏二级菜单：公开 / 私密 / 合集
@@ -112,7 +122,10 @@ export default function Profile() {
       setNotes(list)
       if (list.length > 0) loadStatuses(list.map((n: Note) => n.id))
     }
-    if (subTab === 'public') {
+    if (isOtherUser && profileUserId) {
+      getUserPublicNotes(Number(profileUserId), 1, 100)
+        .then(res => handleResult(res.data.data.list || [])).catch(() => {})
+    } else if (subTab === 'public') {
       getMyNotes(1, 100, 0).then(res => handleResult(res.data.data.list || [])).catch(() => {})
     } else if (subTab === 'private') {
       getMyNotes(1, 100, 1).then(res => handleResult(res.data.data.list || [])).catch(() => {})
@@ -122,10 +135,36 @@ export default function Profile() {
   }
 
   useEffect(() => {
-    if (!token) {
+    if (!token && !profileUserId) {
       setLoading(false)
       return
     }
+    // 查看他人主页（不需要登录）
+    if (isOtherUser && profileUserId) {
+      const targetUserId = Number(profileUserId)
+      Promise.all([getUserInfoById(targetUserId), getUserStatsById(targetUserId), getUserPublicNotes(targetUserId, 1, 100)])
+        .then(([userRes, statsRes, notesRes]) => {
+          const u = userRes.data.data
+          setUser(u)
+          setStats(statsRes.data.data)
+          setPublicCount(notesRes.data.data.total || notesRes.data.data.list?.length || 0)
+          const noteList = notesRes.data.data.list || []
+          setNotes(noteList)
+          if (noteList.length > 0) loadStatuses(noteList.map((n: Note) => n.id))
+        })
+        .catch(() => { setUser(null) })
+        .finally(() => setLoading(false))
+      // 加载关注状态
+      if (token) {
+        getFollowStatus(targetUserId)
+          .then(res => setFollowed(res.data.data.followed))
+          .catch(() => {})
+      }
+      return
+    }
+
+    // 自己的主页（需要登录）
+    if (!token) return
 
     Promise.all([getUserInfo(), getUserStats(), getMyNoteStats(), getMyNotes(1, 100, 0)])
       .then(([userRes, statsRes, noteStatsRes, notesRes]) => {
@@ -159,7 +198,7 @@ export default function Profile() {
         setUser(null)
       })
       .finally(() => setLoading(false))
-  }, [token])
+  }, [token, profileUserId])
 
   // 切换二级菜单时重新加载
   useEffect(() => {
@@ -187,6 +226,19 @@ export default function Profile() {
       loadHistory()
     }
   }, [activeTab])
+
+  const handleToggleFollow = async () => {
+    if (!token || !profileUserId) {
+      setToast('请先登录')
+      setTimeout(() => navigate('/login'), 1000)
+      return
+    }
+    try {
+      const res = await toggleFollow(Number(profileUserId))
+      setFollowed(res.data.data.followed)
+      setToast(res.data.data.followed ? '已关注' : '已取消关注')
+    } catch { setToast('操作失败') }
+  }
 
   const handleLogout = () => {
     localStorage.removeItem('token')
@@ -484,27 +536,35 @@ export default function Profile() {
       {/* ===== 深色头部区域 ===== */}
       <div className="profile-header">
         <div className="profile-top-nav">
-          <div className="profile-nav-icon" onClick={() => navigate('/settings')}>
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="1.8">
-              <circle cx="12" cy="12" r="3" />
-              <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" />
-            </svg>
-          </div>
-          <div className="profile-top-nav-right">
-            <button className="profile-edit-home-btn" onClick={() => navigate('/edit-profile')}>
-              <EditIcon /><span>编辑主页</span>
-            </button>
-            <div className="profile-nav-icon">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="1.6">
-                <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="3" height="3"/>
-              </svg>
+          {isOtherUser ? (
+            <div className="profile-nav-icon" onClick={() => navigate(-1)}>
+              <BackIcon />
             </div>
-            <div className="profile-nav-icon">
+          ) : (
+            <div className="profile-nav-icon" onClick={() => navigate('/settings')}>
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="1.8">
-                <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" />
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" />
               </svg>
             </div>
-          </div>
+          )}
+          {!isOtherUser && (
+            <div className="profile-top-nav-right">
+              <button className="profile-edit-home-btn" onClick={() => navigate('/edit-profile')}>
+                <EditIcon /><span>编辑主页</span>
+              </button>
+              <div className="profile-nav-icon">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="1.6">
+                  <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="3" height="3"/>
+                </svg>
+              </div>
+              <div className="profile-nav-icon">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="1.8">
+                  <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" />
+                </svg>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="profile-info-row">
@@ -520,24 +580,67 @@ export default function Profile() {
           <div className="profile-info-right">
             <div className="profile-name-row">
               <span className="profile-name">{user.nickname}</span>
-              <div className="profile-edit-icon" onClick={() => navigate('/edit-profile')}><EditIcon /></div>
+              {!isOtherUser && <div className="profile-edit-icon" onClick={() => navigate('/edit-profile')}><EditIcon /></div>}
             </div>
             <div className="profile-id">小红书号：{String(user.id).padStart(9, '0')}<span className="profile-id-phone">📱</span></div>
           </div>
         </div>
 
         <div className="profile-stats profile-stats-left">
-          <div className="profile-stat-item" style={{ cursor: 'pointer' }} onClick={() => navigate('/following?type=following')}>
+          <div className="profile-stat-item" style={{ cursor: 'pointer' }}
+            onClick={() => navigate('/following?type=following', { state: { userId: Number(profileUserId || me.id) } })}>
             <span className="profile-stat-num">{stats.followingCount}</span>关注
           </div>
-          <div className="profile-stat-item" style={{ cursor: 'pointer' }} onClick={() => navigate('/followers?type=followers')}>
+          <div className="profile-stat-item" style={{ cursor: 'pointer' }}
+            onClick={() => navigate('/followers?type=followers', { state: { userId: Number(profileUserId || me.id) } })}>
             <span className="profile-stat-num">{stats.followerCount}</span>粉丝
           </div>
           <div className="profile-stat-item"><span className="profile-stat-num">{stats.likedCount}</span>获赞与收藏</div>
         </div>
 
-        <div className="profile-bio profile-bio-left" onClick={() => navigate('/edit-profile')}>
-          {user.bio || '点击这里，填写简介'}
+        {isOtherUser && token && (() => {
+          // 不显示给自己的关注按钮
+          if (Number(profileUserId) === me.id) return null
+          return (
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginTop: 10 }}>
+              <button
+                onClick={() => navigate(`/chat/${profileUserId}`, { state: { nickname: user?.nickname, avatar: user?.avatar } })}
+                style={{
+                  padding: '6px 20px',
+                  borderRadius: 20,
+                  fontSize: 14,
+                  cursor: 'pointer',
+                  border: '1px solid var(--border)',
+                  background: '#fff',
+                  color: 'var(--text)',
+                  fontWeight: 600,
+                }}
+              >
+                私信
+              </button>
+              <button
+                onClick={handleToggleFollow}
+                style={{
+                  padding: '6px 20px',
+                  borderRadius: 20,
+                  fontSize: 14,
+                  cursor: 'pointer',
+                  border: followed ? '1px solid var(--border)' : 'none',
+                  background: followed ? 'transparent' : 'var(--primary)',
+                  color: followed ? 'var(--text-secondary)' : '#fff',
+                  fontWeight: 600,
+                }}
+              >
+                {followed ? '已关注' : '+ 关注'}
+              </button>
+            </div>
+          )
+        })()}
+
+        <div className="profile-bio profile-bio-left"
+          style={{ cursor: !isOtherUser ? 'pointer' : 'default' }}
+          onClick={!isOtherUser ? () => navigate('/edit-profile') : undefined}>
+          {user.bio || (!isOtherUser ? '点击这里，填写简介' : '这个人很懒，什么都没写')}
         </div>
       </div>
 
@@ -551,23 +654,40 @@ export default function Profile() {
       {/* ===== 内容 Tab 栏 ===== */}
       <div className="content-tabs">
         <div className={`content-tab ${activeTab === 'notes' ? 'active' : ''}`} onClick={() => setActiveTab('notes')}>笔记</div>
-        <div className={`content-tab ${activeTab === 'favorites' ? 'active' : ''}`} onClick={() => setActiveTab('favorites')}>收藏</div>
-        <div className={`content-tab ${activeTab === 'likes' ? 'active' : ''}`} onClick={() => setActiveTab('likes')}>
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-          </svg>赞过
-        </div>
-        <div className={`content-tab ${activeTab === 'history' ? 'active' : ''}`} onClick={() => setActiveTab('history')} style={{ marginLeft: 'auto' }}>
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2">
-            <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
-          </svg>看过
-        </div>
+        {!isOtherUser && (
+          <>
+            <div className={`content-tab ${activeTab === 'favorites' ? 'active' : ''}`} onClick={() => setActiveTab('favorites')}>收藏</div>
+            <div className={`content-tab ${activeTab === 'likes' ? 'active' : ''}`} onClick={() => setActiveTab('likes')}>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+              </svg>赞过
+            </div>
+            <div className={`content-tab ${activeTab === 'history' ? 'active' : ''}`} onClick={() => setActiveTab('history')} style={{ marginLeft: 'auto' }}>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
+              </svg>看过
+            </div>
+          </>
+        )}
       </div>
 
-      {/* ===== 笔记二级菜单：公开 / 私密 / 合集 ===== */}
+      {/* ===== 笔记二级菜单：公开 / 私密 / 合集（仅自己的主页显示完整） ===== */}
       {activeTab === 'notes' && (
         <div style={{ padding: '10px 16px', background: 'var(--white)', borderBottom: '1px solid var(--border)' }}>
-          {!selectedCollection ? (
+          {isOtherUser ? (
+            <div style={{ fontSize: 14, color: 'var(--primary)', fontWeight: 600, paddingBottom: 4, position: 'relative' }}>
+              公开 {publicCount}
+              <div style={{ position: 'absolute', bottom: -11, left: 0, width: 20, height: 2.5, background: 'var(--primary)', borderRadius: 2 }} />
+            </div>
+          ) : selectedCollection ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div onClick={handleExitCollection} style={{ cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
+                <BackIcon />
+              </div>
+              <span style={{ fontSize: 15, fontWeight: 600 }}>📁 {selectedCollection.name}</span>
+              <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>({selectedCollection.noteCount}篇)</span>
+            </div>
+          ) : (
             <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
               <div
                 onClick={() => setNoteSubTab('public')}
@@ -590,14 +710,6 @@ export default function Profile() {
                 合集 {collectionCount}
                 {noteSubTab === 'collection' && <div style={{ position: 'absolute', bottom: -11, left: '50%', transform: 'translateX(-50%)', width: 20, height: 2.5, background: 'var(--primary)', borderRadius: 2 }} />}
               </div>
-            </div>
-          ) : (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <div onClick={handleExitCollection} style={{ cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
-                <BackIcon />
-              </div>
-              <span style={{ fontSize: 15, fontWeight: 600 }}>📁 {selectedCollection.name}</span>
-              <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>({selectedCollection.noteCount}篇)</span>
             </div>
           )}
         </div>
@@ -662,7 +774,7 @@ export default function Profile() {
             <div className="profile-empty-text">
               {noteSubTab === 'public' ? '还没有公开笔记' : noteSubTab === 'private' ? '还没有私密笔记' : '该合集暂无笔记'}
             </div>
-            {noteSubTab !== 'collection' && (
+            {!isOtherUser && noteSubTab !== 'collection' && (
               <button className="profile-empty-btn" onClick={() => navigate('/publish')}>去发布</button>
             )}
           </div>
@@ -738,7 +850,8 @@ export default function Profile() {
                       </div>
                     </div>
 
-                    {/* 操作按钮（三点菜单）- 右上角 */}
+                    {/* 操作按钮（三点菜单）- 右上角 - 仅自己主页显示 */}
+                    {!isOtherUser && (
                     <div
                       onClick={(e) => { e.stopPropagation(); setMenuNoteId(menuNoteId === note.id ? null : note.id) }}
                       style={{ position: 'absolute', top: 6, right: 6, width: 28, height: 28, borderRadius: '50%', background: 'rgba(0,0,0,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', zIndex: 5 }}
@@ -747,6 +860,7 @@ export default function Profile() {
                         <circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/>
                       </svg>
                     </div>
+                    )}
 
                     {/* 操作菜单 */}
                     {menuNoteId === note.id && (

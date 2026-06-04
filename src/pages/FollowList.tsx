@@ -1,14 +1,17 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 import { getFollowingList, getFollowerList, toggleFollow, getImageUrl } from '../api'
 import type { FollowUser } from '../types'
 import Toast from '../components/Toast'
 
 export default function FollowList() {
   const navigate = useNavigate()
+  const location = useLocation()
   const [searchParams] = useSearchParams()
   const type = searchParams.get('type') || 'following' // 'following' | 'followers'
   const isFollowing = type === 'following'
+  // 从 state 中获取目标用户 id（查看他人主页时传入），没有则表示查看自己的
+  const targetUserId = (location.state as { userId?: number })?.userId
 
   const [list, setList] = useState<FollowUser[]>([])
   const [loading, setLoading] = useState(true)
@@ -28,8 +31,8 @@ export default function FollowList() {
     setLoading(true)
     try {
       const res = isFollowing
-        ? await getFollowingList()
-        : await getFollowerList()
+        ? await getFollowingList(targetUserId)
+        : await getFollowerList(targetUserId)
       setList(res.data.data || [])
     } catch {
       setToast('加载失败，请重试')
@@ -53,9 +56,9 @@ export default function FollowList() {
     }
   }
 
-  // 点击用户跳转到个人主页（暂无他人主页，暂时toast提示）
+  // 点击用户跳转到个人主页
   const handleUserClick = (userId: number) => {
-    setToast(`用户 ${userId} 的主页`)
+    navigate(`/profile/${userId}`)
   }
 
   if (loading) {
@@ -100,7 +103,7 @@ export default function FollowList() {
           </svg>
         </div>
         <span style={{ fontSize: 17, fontWeight: 600, color: 'var(--text)', flex: 1, textAlign: 'center', marginRight: 44 }}>
-          {isFollowing ? '我的关注' : '我的粉丝'}
+          {targetUserId ? (isFollowing ? 'TA的关注' : 'TA的粉丝') : (isFollowing ? '我的关注' : '我的粉丝')}
         </span>
       </div>
 
