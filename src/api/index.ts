@@ -96,6 +96,13 @@ export function searchNotes(keyword: string, page = 1, size = 10) {
   })
 }
 
+/** 搜索用户 */
+export function searchUsers(keyword: string, page = 1, size = 10) {
+  return request.get<ApiResponse<PageResult<User>>>('/user/search', {
+    params: { keyword, page, size },
+  })
+}
+
 /** 获取某用户的公开笔记列表（查看他人主页用） */
 export function getUserPublicNotes(userId: number, page = 1, size = 10) {
   return request.get<ApiResponse<PageResult<Note>>>('/note/user-list/' + userId, {

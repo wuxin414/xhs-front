@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { searchNotes, getImageUrl } from '../api'
-import type { Note } from '../types'
+import { searchNotes, searchUsers, getImageUrl } from '../api'
+import type { Note, User } from '../types'
 
 const HeartIcon = () => (
   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
@@ -34,12 +34,20 @@ function clearHistory() {
   localStorage.removeItem(HISTORY_KEY)
 }
 
+type SearchTab = 'notes' | 'users'
+
 export default function Search() {
   const navigate = useNavigate()
   const inputRef = useRef<HTMLInputElement>(null)
   const [keyword, setKeyword] = useState('')
+  const [searchTab, setSearchTab] = useState<SearchTab>('notes')
+  // 笔记结果
   const [results, setResults] = useState<Note[]>([])
   const [total, setTotal] = useState(0)
+  // 用户结果
+  const [userResults, setUserResults] = useState<User[]>([])
+  const [userTotal, setUserTotal] = useState(0)
+  // 通用状态
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
@@ -61,15 +69,27 @@ export default function Search() {
     else setLoadingMore(true)
 
     try {
-      const res = await searchNotes(kw.trim(), p, 10)
-      const { total: t, list } = res.data.data
-      setTotal(t)
-      if (p === 1) {
-        setResults(list)
+      if (searchTab === 'notes') {
+        const res = await searchNotes(kw.trim(), p, 10)
+        const { total: t, list } = res.data.data
+        setTotal(t)
+        if (p === 1) {
+          setResults(list)
+        } else {
+          setResults((prev) => [...prev, ...list])
+        }
+        setHasMore(p * 10 < t)
       } else {
-        setResults((prev) => [...prev, ...list])
+        const res = await searchUsers(kw.trim(), p, 10)
+        const { total: t, list } = res.data.data
+        setUserTotal(t)
+        if (p === 1) {
+          setUserResults(list)
+        } else {
+          setUserResults((prev) => [...prev, ...list])
+        }
+        setHasMore(p * 10 < t)
       }
-      setHasMore(p * 10 < t)
       setSearched(true)
       setShowHistory(false)
       if (p === 1) {
@@ -82,7 +102,16 @@ export default function Search() {
       setLoading(false)
       setLoadingMore(false)
     }
-  }, [])
+  }, [searchTab])
+
+  // 切换 Tab 时重新搜索
+  useEffect(() => {
+    if (searched && keyword.trim()) {
+      setPage(1)
+      setLoadingMore(false)
+      doSearch(keyword.trim(), 1)
+    }
+  }, [searchTab])
 
   // 无限滚动
   useEffect(() => {
@@ -129,16 +158,34 @@ export default function Search() {
   const handleClear = () => {
     setKeyword('')
     setResults([])
+    setUserResults([])
     setSearched(false)
     setShowHistory(true)
     setTotal(0)
+    setUserTotal(0)
     inputRef.current?.focus()
+  }
+
+  // 切换搜索 Tab
+  const handleTabChange = (tab: SearchTab) => {
+    if (tab === searchTab) return
+    setSearchTab(tab)
   }
 
   // 解析图片列表
   const getImages = (images: string): string[] => {
     if (!images) return []
     return images.split(',').filter(Boolean)
+  }
+
+  // 判断是否是自己的用户
+  const isSelf = (userId: number) => {
+    try {
+      const me = JSON.parse(localStorage.getItem('user') || '{}')
+      return me.id === userId
+    } catch {
+      return false
+    }
   }
 
   return (
@@ -228,6 +275,48 @@ export default function Search() {
         </span>
       </div>
 
+      {/* 搜索结果时显示笔记/用户 Tab */}
+      {searched && (
+        <div style={{
+          display: 'flex',
+          borderBottom: '1px solid var(--border)',
+          background: '#fff',
+        }}>
+          <div
+            onClick={() => handleTabChange('notes')}
+            style={{
+              flex: 1,
+              textAlign: 'center',
+              padding: '10px 0',
+              fontSize: 14,
+              fontWeight: searchTab === 'notes' ? 600 : 400,
+              color: searchTab === 'notes' ? 'var(--text)' : 'var(--text-secondary)',
+              cursor: 'pointer',
+              borderBottom: searchTab === 'notes' ? '2px solid var(--text)' : '2px solid transparent',
+              transition: 'all 0.15s',
+            }}
+          >
+            笔记 {total > 0 && <span style={{ color: 'var(--primary)', fontWeight: 500 }}>({total})</span>}
+          </div>
+          <div
+            onClick={() => handleTabChange('users')}
+            style={{
+              flex: 1,
+              textAlign: 'center',
+              padding: '10px 0',
+              fontSize: 14,
+              fontWeight: searchTab === 'users' ? 600 : 400,
+              color: searchTab === 'users' ? 'var(--text)' : 'var(--text-secondary)',
+              cursor: 'pointer',
+              borderBottom: searchTab === 'users' ? '2px solid var(--text)' : '2px solid transparent',
+              transition: 'all 0.15s',
+            }}
+          >
+            用户 {userTotal > 0 && <span style={{ color: 'var(--primary)', fontWeight: 500 }}>({userTotal})</span>}
+          </div>
+        </div>
+      )}
+
       {/* 搜索前：显示热门和历史 */}
       {!searched && showHistory && (
         <div style={{ padding: '0 16px' }}>
@@ -303,14 +392,15 @@ export default function Search() {
         </div>
       )}
 
-      {/* 搜索结果 */}
+      {/* 加载中 */}
       {loading && (
         <div className="loading-spinner" style={{ paddingTop: 60 }}>
           <div className="spinner" />
         </div>
       )}
 
-      {searched && !loading && results.length === 0 && (
+      {/* ===== 笔记搜索结果 ===== */}
+      {searched && searchTab === 'notes' && !loading && results.length === 0 && (
         <div className="empty-state" style={{ paddingTop: 60 }}>
           <svg viewBox="0 0 120 100" width="80" height="80">
             <circle cx="60" cy="40" r="25" fill="#f0f0f0" />
@@ -325,17 +415,8 @@ export default function Search() {
         </div>
       )}
 
-      {searched && results.length > 0 && (
+      {searched && searchTab === 'notes' && results.length > 0 && (
         <div style={{ padding: '0 2px 6px' }}>
-          {/* 结果统计 */}
-          <div style={{
-            padding: '10px 14px',
-            fontSize: 13,
-            color: '#999',
-          }}>
-            共找到 <span style={{ color: 'var(--primary)', fontWeight: 600 }}>{total}</span> 条结果
-          </div>
-
           {/* 瀑布流 */}
           <div style={masonryGrid}>
             {results.map((note) => {
@@ -425,6 +506,123 @@ export default function Search() {
               </div>
             )}
             {!hasMore && results.length > 0 && (
+              <div className="load-more">— 已经到底了 —</div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ===== 用户搜索结果 ===== */}
+      {searched && searchTab === 'users' && !loading && userResults.length === 0 && (
+        <div className="empty-state" style={{ paddingTop: 60 }}>
+          <svg viewBox="0 0 120 100" width="80" height="80">
+            <circle cx="60" cy="40" r="25" fill="#f0f0f0" />
+            <circle cx="45" cy="35" r="4" fill="#e0e0e0" />
+            <circle cx="70" cy="35" r="4" fill="#e0e0e0" />
+            <path d="M45 50 Q60 60 75 50" fill="none" stroke="#e0e0e0" strokeWidth="3" strokeLinecap="round" />
+            <line x1="60" y1="72" x2="60" y2="82" stroke="#e0e0e0" strokeWidth="3" strokeLinecap="round" />
+            <line x1="52" y1="88" x2="68" y2="88" stroke="#e0e0e0" strokeWidth="3" strokeLinecap="round" />
+          </svg>
+          <p style={{ marginTop: 8 }}>暂无相关用户</p>
+          <p style={{ fontSize: 12, color: '#bbb', marginTop: 4 }}>换个关键词试试吧</p>
+        </div>
+      )}
+
+      {searched && searchTab === 'users' && userResults.length > 0 && (
+        <div>
+          {userResults.map((user) => (
+            <div
+              key={user.id}
+              onClick={() => {
+                if (isSelf(user.id)) {
+                  navigate('/profile')
+                } else {
+                  navigate(`/profile/${user.id}`)
+                }
+              }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                padding: '14px 16px',
+                borderBottom: '1px solid #f5f5f5',
+                cursor: 'pointer',
+              }}
+            >
+              {/* 头像 */}
+              <div style={{
+                width: 48,
+                height: 48,
+                borderRadius: '50%',
+                overflow: 'hidden',
+                flexShrink: 0,
+                marginRight: 12,
+                background: '#f0f0f0',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: 20,
+                fontWeight: 600,
+                color: '#bbb',
+              }}>
+                {user.avatar ? (
+                  <img
+                    src={getImageUrl(user.avatar)}
+                    alt={user.nickname}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).style.display = 'none'
+                      const parent = (e.target as HTMLImageElement).parentElement
+                      if (parent) {
+                        const fb = parent.querySelector('.su-fallback') as HTMLElement
+                        if (fb) fb.style.display = 'flex'
+                      }
+                    }}
+                  />
+                ) : null}
+                <span
+                  className="su-fallback"
+                  style={{ display: user.avatar ? 'none' : 'flex' }}
+                >
+                  {user.nickname ? user.nickname[0].toUpperCase() : 'U'}
+                </span>
+              </div>
+
+              {/* 用户信息 */}
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 15, fontWeight: 500, color: 'var(--text)', marginBottom: 2 }}>
+                  {user.nickname}
+                  {isSelf(user.id) && (
+                    <span style={{ fontSize: 11, color: 'var(--text-secondary)', marginLeft: 6, fontWeight: 400 }}>
+                      (我)
+                    </span>
+                  )}
+                </div>
+                <div style={{
+                  fontSize: 13,
+                  color: 'var(--text-secondary)',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}>
+                  {user.bio || '这个人很懒，什么都没写'}
+                </div>
+              </div>
+
+              {/* 箭头 */}
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#ccc" strokeWidth="2" style={{ flexShrink: 0 }}>
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </div>
+          ))}
+
+          {/* 加载更多 */}
+          <div ref={loadRef} style={{ paddingBottom: 12 }}>
+            {loadingMore && (
+              <div className="loading-spinner" style={{ padding: 16 }}>
+                <div className="spinner" />
+              </div>
+            )}
+            {!hasMore && userResults.length > 0 && (
               <div className="load-more">— 已经到底了 —</div>
             )}
           </div>
