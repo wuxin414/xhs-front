@@ -324,7 +324,7 @@ export default function Profile() {
     }).finally(() => setLoadingHistory(false))
   }
 
-  // 批量查询点赞和收藏状态
+  // 批量查询点赞和收藏状态（增量合并，避免全量替换导致状态丢失）
   const loadStatuses = useCallback(async (noteIds: number[]) => {
     if (!token || noteIds.length === 0) return
     try {
@@ -332,16 +332,43 @@ export default function Profile() {
         Promise.allSettled(noteIds.map(id => getLikeStatus(id))),
         Promise.allSettled(noteIds.map(id => getFavoriteStatus(id))),
       ])
-      const newLiked = new Set<number>()
-      const newFav = new Set<number>()
+
+      // 收集本次查询到的点赞/收藏状态
+      const likedAdditions: number[] = []
+      const likedRemovals: number[] = []
+      const favAdditions: number[] = []
+      const favRemovals: number[] = []
+
       likeResults.forEach((r, i) => {
-        if (r.status === 'fulfilled' && r.value.data?.data?.liked) newLiked.add(noteIds[i])
+        const id = noteIds[i]
+        if (r.status === 'fulfilled' && r.value.data?.data?.liked) {
+          likedAdditions.push(id)
+        } else {
+          likedRemovals.push(id)
+        }
       })
       favResults.forEach((r, i) => {
-        if (r.status === 'fulfilled' && r.value.data?.data?.favorited) newFav.add(noteIds[i])
+        const id = noteIds[i]
+        if (r.status === 'fulfilled' && r.value.data?.data?.favorited) {
+          favAdditions.push(id)
+        } else {
+          favRemovals.push(id)
+        }
       })
-      setLikedIds(newLiked)
-      setFavoritedIds(newFav)
+
+      // 增量更新：合并到已有状态中，避免全量替换
+      setLikedIds(prev => {
+        const next = new Set(prev)
+        likedAdditions.forEach(id => next.add(id))
+        likedRemovals.forEach(id => next.delete(id))
+        return next
+      })
+      setFavoritedIds(prev => {
+        const next = new Set(prev)
+        favAdditions.forEach(id => next.add(id))
+        favRemovals.forEach(id => next.delete(id))
+        return next
+      })
     } catch {}
   }, [token])
 

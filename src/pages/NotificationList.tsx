@@ -27,10 +27,10 @@ export default function NotificationList({ type, title, onBack }: Props) {
     getNotificationList(type)
       .then(res => {
         setList(res.data.data || [])
-        // 标记为已读
-        markNotificationsRead(type).catch(() => {})
-        // 通知底部栏刷新
-        window.dispatchEvent(new CustomEvent('refresh-unread'))
+        // 标记为已读，完成后再刷新红点
+        markNotificationsRead(type)
+          .then(() => window.dispatchEvent(new CustomEvent('refresh-unread')))
+          .catch(() => {})
       })
       .catch(() => setToast('加载失败'))
       .finally(() => setLoading(false))

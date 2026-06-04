@@ -60,37 +60,55 @@ export default function Home() {
     }
   }
 
-  // 批量查询收藏状态
+  // 批量查询收藏状态（增量合并，避免全量替换导致状态丢失）
   const loadFavoriteStatuses = async (noteIds: number[]) => {
     try {
       const results = await Promise.allSettled(
         noteIds.map(id => getFavoriteStatus(id))
       )
-      const newFavoritedIds = new Set<number>()
+      const additions: number[] = []
+      const removals: number[] = []
       results.forEach((result, idx) => {
+        const id = noteIds[idx]
         if (result.status === 'fulfilled' && result.value.data?.data?.favorited) {
-          newFavoritedIds.add(noteIds[idx])
+          additions.push(id)
+        } else {
+          removals.push(id)
         }
       })
-      setFavoritedIds(newFavoritedIds)
+      setFavoritedIds(prev => {
+        const next = new Set(prev)
+        additions.forEach(id => next.add(id))
+        removals.forEach(id => next.delete(id))
+        return next
+      })
     } catch {
       // 静默
     }
   }
 
-  // 批量查询点赞状态
+  // 批量查询点赞状态（增量合并，避免全量替换导致状态丢失）
   const loadLikeStatuses = async (noteIds: number[]) => {
     try {
       const results = await Promise.allSettled(
         noteIds.map(id => getLikeStatus(id))
       )
-      const newLikedIds = new Set<number>()
+      const additions: number[] = []
+      const removals: number[] = []
       results.forEach((result, idx) => {
+        const id = noteIds[idx]
         if (result.status === 'fulfilled' && result.value.data?.data?.liked) {
-          newLikedIds.add(noteIds[idx])
+          additions.push(id)
+        } else {
+          removals.push(id)
         }
       })
-      setLikedIds(newLikedIds)
+      setLikedIds(prev => {
+        const next = new Set(prev)
+        additions.forEach(id => next.add(id))
+        removals.forEach(id => next.delete(id))
+        return next
+      })
     } catch {
       // 静默
     }
