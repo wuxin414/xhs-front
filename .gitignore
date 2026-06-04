@@ -35,3 +35,6 @@ Thumbs.db
 
 # 测试覆盖率（没用可删）
 coverage/
+
+# AndroidStudio打包
+android/

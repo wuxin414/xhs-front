@@ -137,6 +137,14 @@ export function uploadImage(file: File) {
 export function getImageUrl(path: string): string {
   if (!path) return ''
   if (path.startsWith('http')) return path
+  // 开发环境通过 Vite proxy（/api 前缀会被 rewrite 剥离）
+  // 生产环境 baseURL 直连后端，不需要 /api 前缀
+  const baseURL = import.meta.env.VITE_API_BASE_URL || ''
+  if (baseURL.startsWith('http')) {
+    // 生产环境：直接用 baseURL + 路径
+    return `${baseURL}${path}`
+  }
+  // 开发环境：加 /api 前缀走 Vite proxy
   return `/api${path}`
 }
 

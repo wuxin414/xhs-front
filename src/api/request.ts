@@ -2,10 +2,10 @@ import axios from 'axios'
 import type { AxiosResponse } from 'axios'
 
 const request = axios.create({
-  baseURL: '/api',
+  baseURL: import.meta.env.VITE_API_BASE_URL,
   timeout: 10000,
 })
-
+console.log('当前接口域名',import.meta.env.VITE_API_BASE_URL)
 // 请求拦截器：自动携带 Token
 request.interceptors.request.use((config) => {
   const token = localStorage.getItem('token')
