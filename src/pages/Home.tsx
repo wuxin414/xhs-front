@@ -31,11 +31,23 @@ export default function Home() {
   const loadRef = useRef<HTMLDivElement>(null)
   const isLoggedIn = !!localStorage.getItem('token')
 
+  // 用 ref 保存最新状态，避免 IntersectionObserver 闭包陷阱
+  const pageRef = useRef(page)
+  const hasMoreRef = useRef(hasMore)
+  const loadingMoreRef = useRef(loadingMore)
+  const isFetchingRef = useRef(false)
+
+  useEffect(() => { pageRef.current = page }, [page])
+  useEffect(() => { hasMoreRef.current = hasMore }, [hasMore])
+  useEffect(() => { loadingMoreRef.current = loadingMore }, [loadingMore])
+
   useEffect(() => {
     fetchNotes(1)
   }, [])
 
-  const fetchNotes = async (p: number) => {
+  const fetchNotes = useCallback(async (p: number) => {
+    if (isFetchingRef.current) return
+    isFetchingRef.current = true
     try {
       const res = await getNoteList(p, 10)
       const { total: t, list } = res.data.data
@@ -57,8 +69,9 @@ export default function Home() {
     } finally {
       setLoading(false)
       setLoadingMore(false)
+      isFetchingRef.current = false
     }
-  }
+  }, [isLoggedIn])
 
   // 批量查询收藏状态（增量合并，避免全量替换导致状态丢失）
   const loadFavoriteStatuses = async (noteIds: number[]) => {
@@ -166,26 +179,55 @@ export default function Home() {
     }
   }
 
-  // 无限滚动
+  // 无限滚动 - 使用 scroll 事件 + IntersectionObserver 双重保障
+  const loadMore = useCallback(() => {
+    if (!hasMoreRef.current || loadingMoreRef.current || isFetchingRef.current) return
+    setLoadingMore(true)
+    const nextPage = pageRef.current + 1
+    setPage(nextPage)
+    fetchNotes(nextPage)
+  }, [fetchNotes])
+
+  // IntersectionObserver 监听底部元素
   useEffect(() => {
+    const el = loadRef.current
+    if (!el) return
+
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting && hasMore && !loadingMore) {
-          setLoadingMore(true)
-          const nextPage = page + 1
-          setPage(nextPage)
-          fetchNotes(nextPage)
+        if (entries[0].isIntersecting) {
+          loadMore()
         }
       },
-      { threshold: 0.1 }
+      { threshold: 0.1, rootMargin: '100px' }
     )
 
-    const el = loadRef.current
-    if (el) observer.observe(el)
+    observer.observe(el)
     return () => {
-      if (el) observer.unobserve(el)
+      observer.unobserve(el)
+      observer.disconnect()
     }
-  }, [hasMore, loadingMore, page])
+  }, [loadMore, loading]) // loading 变化时重建 observer，确保元素挂载后能正确监听
+
+  // scroll 事件作为兜底：当底部元素已在视口内时，滚动也能触发加载
+  useEffect(() => {
+    const handleScroll = () => {
+      const el = loadRef.current
+      if (!el) return
+      const rect = el.getBoundingClientRect()
+      if (rect.top <= window.innerHeight + 100) {
+        loadMore()
+      }
+    }
+
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    // 初始检查：如果首次加载内容不够一屏，自动触发
+    handleScroll()
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll)
+    }
+  }, [loadMore, notes.length])
 
   // 格式化时间
   const formatTime = (timeStr: string) => {
