@@ -384,3 +384,20 @@ export function removeDevice(deviceId: number) {
 export function deleteAccount() {
   return request.delete<ApiResponse<void>>('/settings/account')
 }
+
+// ===== 密码管理 =====
+
+/** 检查是否已设置密码 */
+export function checkPasswordStatus() {
+  return request.get<ApiResponse<{ hasPassword: boolean }>>('/settings/password/status')
+}
+
+/** 首次设置密码 */
+export function setPassword(newPassword: string) {
+  return request.post<ApiResponse<void>>('/settings/password/set', { newPassword })
+}
+
+/** 修改密码 */
+export function changePassword(oldPassword: string, newPassword: string) {
+  return request.put<ApiResponse<void>>('/settings/password/change', { oldPassword, newPassword })
+}

@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   getBindAccounts, bindAccount, unbindAccount,
-  getDevices, removeDevice, deleteAccount
+  getDevices, removeDevice, deleteAccount,
+  checkPasswordStatus, setPassword, changePassword
 } from '../api'
 
 export default function AccountSecurity() {
@@ -11,6 +12,15 @@ export default function AccountSecurity() {
   const [bindAccounts, setBindAccounts] = useState<any[]>([])
   const [devices, setDevices] = useState<any[]>([])
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
+
+  // 密码弹窗状态
+  const [showPasswordModal, setShowPasswordModal] = useState(false)
+  const [passwordModalMode, setPasswordModalMode] = useState<'set' | 'change'>('set')
+  const [oldPassword, setOldPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [passwordError, setPasswordError] = useState('')
+  const [passwordLoading, setPasswordLoading] = useState(false)
 
   useEffect(() => {
     const token = localStorage.getItem('token')
@@ -23,11 +33,65 @@ export default function AccountSecurity() {
 
   const loadAllData = async () => {
     try {
+      // 检查密码状态
+      const pwdRes = await checkPasswordStatus()
+      if (pwdRes.data.data) setPasswordSet(pwdRes.data.data.hasPassword)
+    } catch {}
+    try {
       const bindRes = await getBindAccounts()
       if (bindRes.data.data) setBindAccounts(bindRes.data.data)
+    } catch {}
+    try {
       const devRes = await getDevices()
       if (devRes.data.data) setDevices(devRes.data.data)
     } catch {}
+  }
+
+  // 打开密码设置/修改弹窗
+  const openPasswordModal = () => {
+    setOldPassword('')
+    setNewPassword('')
+    setConfirmPassword('')
+    setPasswordError('')
+    setPasswordLoading(false)
+    setPasswordModalMode(passwordSet ? 'change' : 'set')
+    setShowPasswordModal(true)
+  }
+
+  // 提交密码
+  const handlePasswordSubmit = async () => {
+    setPasswordError('')
+
+    if (!newPassword || newPassword.length < 6 || newPassword.length > 20) {
+      setPasswordError('密码长度需为6-20位')
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError('两次输入的密码不一致')
+      return
+    }
+    if (passwordModalMode === 'change' && !oldPassword) {
+      setPasswordError('请输入旧密码')
+      return
+    }
+
+    setPasswordLoading(true)
+    try {
+      if (passwordModalMode === 'set') {
+        await setPassword(newPassword)
+        alert('密码设置成功！')
+        setPasswordSet(true)
+      } else {
+        await changePassword(oldPassword, newPassword)
+        alert('密码修改成功！')
+      }
+      setShowPasswordModal(false)
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || err?.message || '操作失败'
+      setPasswordError(msg)
+    } finally {
+      setPasswordLoading(false)
+    }
   }
 
   // 处理 QQ 绑定
@@ -119,7 +183,7 @@ export default function AccountSecurity() {
 
       {/* 登录密码 */}
       <div className="settings-list">
-        {renderItem('登录密码', passwordSet ? '已设置' : '未设置')}
+        {renderItem('登录密码', passwordSet ? '已设置' : '未设置', openPasswordModal)}
       </div>
 
       {/* QQ账号绑定 */}
@@ -135,35 +199,57 @@ export default function AccountSecurity() {
             <span style={{ fontSize: 15 }}>登录设备管理</span>
           </div>
           <div className="settings-item-right">
+            <span className="settings-badge">{devices.length}台</span>
             <svg className="settings-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
               <polyline points={showLogoutConfirm ? "6 9 12 15 18 9" : "9 18 15 12 9 6"} />
             </svg>
           </div>
         </div>
-        {showLogoutConfirm && devices.length > 0 && (
-          <div style={{ padding: '8px 18px 14px', background: '#fafafa' }}>
-            {devices.map((device) => (
-              <div key={device.id} style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                padding: '10px 0', borderBottom: devices.indexOf(device) < devices.length - 1 ? '1px solid #eee' : 'none'
-              }}>
-                <div>
-                  <div style={{ fontSize: 13, fontWeight: 500 }}>
-                    {device.deviceName}
-                    {device.isCurrent === 1 && <span style={{ fontSize: 11, color: 'var(--primary)', marginLeft: 6 }}>当前设备</span>}
-                  </div>
-                  <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 3 }}>
-                    {formatTime(String(device.lastActive))} · {device.loginIp || '未知IP'}
-                  </div>
-                </div>
-                {device.isCurrent !== 1 && (
-                  <button onClick={() => handleRemoveDevice(Number(device.id))} style={{
-                    border: '1px solid #ddd', borderRadius: 4, background: '#fff',
-                    padding: '3px 10px', fontSize: 12, color: '#666'
-                  }}>移除</button>
-                )}
+        {showLogoutConfirm && (
+          <div style={{ padding: devices.length > 0 ? '8px 18px 14px' : '16px 18px', background: '#fafafa' }}>
+            {devices.length === 0 ? (
+              <div style={{ textAlign: 'center', color: '#bbb', fontSize: 13, padding: '8px 0' }}>
+                暂无设备记录，登录后自动记录
               </div>
-            ))}
+            ) : (
+              devices.map((device) => (
+                <div key={device.id} style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                  padding: '12px 0', borderBottom: devices.indexOf(device) < devices.length - 1 ? '1px solid #eee' : 'none'
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    {/* 设备图标 */}
+                    <div style={{
+                      width: 36, height: 36, borderRadius: 8,
+                      background: device.isCurrent === 1 ? '#fff0f0' : '#f0f0f0',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center'
+                    }}>
+                      {getDeviceIcon(device.deviceName)}
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 14, fontWeight: 500 }}>
+                        {device.deviceName}
+                        {device.isCurrent === 1 && (
+                          <span style={{
+                            fontSize: 10, color: '#fff', background: 'var(--primary, #ff2442)',
+                            padding: '1px 6px', borderRadius: 3, marginLeft: 6
+                          }}>当前</span>
+                        )}
+                      </div>
+                      <div style={{ fontSize: 11, color: '#999', marginTop: 2 }}>
+                        {device.loginIp || '未知IP'} · {formatTime(String(device.lastActive))}
+                      </div>
+                    </div>
+                  </div>
+                  {device.isCurrent !== 1 && (
+                    <button onClick={() => handleRemoveDevice(Number(device.id))} style={{
+                      border: '1px solid #ddd', borderRadius: 6, background: '#fff',
+                      padding: '4px 12px', fontSize: 12, color: '#ff2442', cursor: 'pointer'
+                    }}>移除</button>
+                  )}
+                </div>
+              ))
+            )}
           </div>
         )}
       </div>
@@ -172,6 +258,137 @@ export default function AccountSecurity() {
       <div className="settings-bottom" style={{ marginTop: 12, borderTop: 'none' }}>
         <button className="settings-btn-text settings-btn-danger" onClick={handleDeleteAccount}>注销账号</button>
       </div>
+
+      {/* 密码设置/修改弹窗 */}
+      {showPasswordModal && (
+        <div style={{
+          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+          background: 'rgba(0,0,0,0.5)', zIndex: 1000,
+          display: 'flex', alignItems: 'center', justifyContent: 'center'
+        }} onClick={() => setShowPasswordModal(false)}>
+          <div style={{
+            background: '#fff', borderRadius: 12, width: '320px', maxWidth: '90vw',
+            padding: '24px 20px 20px'
+          }} onClick={e => e.stopPropagation()}>
+            <h3 style={{ margin: '0 0 20px', fontSize: 18, fontWeight: 600, textAlign: 'center' }}>
+              {passwordModalMode === 'set' ? '设置登录密码' : '修改登录密码'}
+            </h3>
+
+            {passwordModalMode === 'change' && (
+              <input
+                type="password"
+                placeholder="请输入旧密码"
+                value={oldPassword}
+                onChange={e => { setOldPassword(e.target.value); setPasswordError('') }}
+                style={inputStyle}
+              />
+            )}
+
+            <input
+              type="password"
+              placeholder="请输入新密码（6-20位）"
+              value={newPassword}
+              onChange={e => { setNewPassword(e.target.value); setPasswordError('') }}
+              style={inputStyle}
+            />
+
+            <input
+              type="password"
+              placeholder="请再次输入新密码"
+              value={confirmPassword}
+              onChange={e => { setConfirmPassword(e.target.value); setPasswordError('') }}
+              style={inputStyle}
+            />
+
+            {passwordError && (
+              <div style={{ color: '#ff2442', fontSize: 13, marginBottom: 12, textAlign: 'center' }}>
+                {passwordError}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', gap: 12, marginTop: 4 }}>
+              <button
+                onClick={() => setShowPasswordModal(false)}
+                style={{
+                  flex: 1, padding: '10px 0', borderRadius: 8,
+                  border: '1px solid #ddd', background: '#f5f5f5',
+                  fontSize: 15, color: '#666', cursor: 'pointer'
+                }}
+              >取消</button>
+              <button
+                onClick={handlePasswordSubmit}
+                disabled={passwordLoading}
+                style={{
+                  flex: 1, padding: '10px 0', borderRadius: 8,
+                  border: 'none', background: 'var(--primary, #ff2442)',
+                  fontSize: 15, color: '#fff', cursor: passwordLoading ? 'not-allowed' : 'pointer',
+                  opacity: passwordLoading ? 0.7 : 1
+                }}
+              >{passwordLoading ? '处理中...' : '确定'}</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
+}
+
+/** 根据设备名称返回对应图标 */
+function getDeviceIcon(deviceName: string): React.ReactNode {
+  const name = (deviceName || '').toLowerCase()
+  const iconStyle = { width: 20, height: 20, stroke: '#666', fill: 'none', strokeWidth: 1.8 }
+
+  if (name.includes('iphone') || name.includes('apple')) {
+    return (
+      <svg viewBox="0 0 24 24" {...iconStyle} stroke="currentColor">
+        <rect x="5" y="2" width="14" height="20" rx="3" />
+        <line x1="12" y1="18" x2="12.01" y2="18" strokeWidth="2.5" />
+      </svg>
+    )
+  }
+  if (name.includes('android')) {
+    return (
+      <svg viewBox="0 0 24 24" {...iconStyle} stroke="currentColor">
+        <rect x="5" y="2" width="14" height="20" rx="3" />
+        <line x1="12" y1="18" x2="12.01" y2="18" strokeWidth="2.5" />
+      </svg>
+    )
+  }
+  if (name.includes('windows') || name.includes('pc')) {
+    return (
+      <svg viewBox="0 0 24 24" {...iconStyle} stroke="currentColor">
+        <rect x="2" y="3" width="20" height="14" rx="2" />
+        <line x1="8" y1="21" x2="16" y2="21" />
+        <line x1="12" y1="17" x2="12" y2="21" />
+      </svg>
+    )
+  }
+  if (name.includes('mac')) {
+    return (
+      <svg viewBox="0 0 24 24" {...iconStyle} stroke="currentColor">
+        <rect x="2" y="3" width="20" height="14" rx="2" />
+        <line x1="8" y1="21" x2="16" y2="21" />
+        <line x1="12" y1="17" x2="12" y2="21" />
+      </svg>
+    )
+  }
+  // 默认手机图标
+  return (
+    <svg viewBox="0 0 24 24" {...iconStyle} stroke="currentColor">
+      <rect x="5" y="2" width="14" height="20" rx="3" />
+      <line x1="12" y1="18" x2="12.01" y2="18" strokeWidth="2.5" />
+    </svg>
+  )
+}
+
+const inputStyle: React.CSSProperties = {
+  width: '100%',
+  padding: '12px 14px',
+  marginBottom: 12,
+  borderRadius: 8,
+  border: '1px solid #e0e0e0',
+  fontSize: 15,
+  outline: 'none',
+  boxSizing: 'border-box',
+  background: '#fafafa',
 }
