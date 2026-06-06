@@ -170,8 +170,8 @@ export default function Navbar() {
             overflowX: 'auto',
             scrollbarWidth: 'none',
             msOverflowStyle: 'none',
-            background: '#fff',
-            borderBottom: '1px solid #eee',
+            background: 'var(--bg)',
+            borderBottom: '1px solid var(--border)',
           }}
         >
           {/* 内部容器：用 margin: 0 auto 强制居中 */}
@@ -181,8 +181,8 @@ export default function Navbar() {
               style={{
                 flexShrink: 0,
                 padding: '10px 16px',
-                fontSize: 14,
-                color: '#666',
+                fontSize: '0.933rem',
+                color: 'var(--text-secondary)',
                 cursor: 'pointer',
               }}
             >
@@ -193,8 +193,8 @@ export default function Navbar() {
               style={{
                 flexShrink: 0,
                 padding: '10px 16px',
-                fontSize: 14,
-                color: '#333',
+                fontSize: '0.933rem',
+                color: 'var(--text)',
                 fontWeight: 600,
                 borderBottom: '2px solid var(--primary)',
               }}
@@ -206,8 +206,8 @@ export default function Navbar() {
               style={{
                 flexShrink: 0,
                 padding: '10px 16px',
-                fontSize: 14,
-                color: '#666',
+                fontSize: '0.933rem',
+                color: 'var(--text-secondary)',
                 cursor: 'pointer',
               }}
             >
