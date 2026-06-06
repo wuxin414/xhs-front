@@ -29,6 +29,7 @@ export default function Login() {
       const user = userRes.data.data
       localStorage.setItem('user', JSON.stringify(user))
       saveCurrentAccount() // 保存到多账号列表
+      window.dispatchEvent(new CustomEvent('userChanged')) // 通知其他组件更新用户信息
 
       setToast('登录成功')
       // 登录成功后跳回来源页面，没有则回首页

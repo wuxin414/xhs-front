@@ -243,6 +243,7 @@ export default function Profile() {
   const handleLogout = () => {
     localStorage.removeItem('token')
     localStorage.removeItem('user')
+    window.dispatchEvent(new CustomEvent('userChanged'))
     setUser(null)
     setToast('已退出登录')
     setTimeout(() => navigate('/'), 800)

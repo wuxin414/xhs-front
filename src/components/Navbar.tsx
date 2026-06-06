@@ -39,7 +39,18 @@ export default function Navbar() {
       setUser(stored ? JSON.parse(stored) : null)
     }
     window.addEventListener('storage', handleStorage)
-    return () => window.removeEventListener('storage', handleStorage)
+
+    // 同标签页内登录/登出时也会触发（如编辑资料、切换账号等）
+    const handleUserChanged = () => {
+      const stored = localStorage.getItem('user')
+      setUser(stored ? JSON.parse(stored) : null)
+    }
+    window.addEventListener('userChanged', handleUserChanged)
+
+    return () => {
+      window.removeEventListener('storage', handleStorage)
+      window.removeEventListener('userChanged', handleUserChanged)
+    }
   }, [])
 
   return (

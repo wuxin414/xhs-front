@@ -97,6 +97,7 @@ export default function EditProfile() {
       }
       // 同步更新 xhs_accounts 中的头像和昵称，保持切换账号页面与个人资料一致
       saveCurrentAccount()
+      window.dispatchEvent(new CustomEvent('userChanged'))
       setToast('保存成功')
       setTimeout(() => navigate('/profile'), 600)
     } catch (err: unknown) {

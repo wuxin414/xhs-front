@@ -24,6 +24,7 @@ request.interceptors.response.use(
       if (res.code === 401) {
         localStorage.removeItem('token')
         localStorage.removeItem('user')
+        window.dispatchEvent(new CustomEvent('userChanged'))
         window.location.href = '/login'
       }
       return Promise.reject(new Error(res.message || '请求失败'))

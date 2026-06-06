@@ -6,6 +6,7 @@ import Toast from '../components/Toast'
 export default function Register() {
   const navigate = useNavigate()
   const [username, setUsername] = useState('')
+  const [nickname, setNickname] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [loading, setLoading] = useState(false)
@@ -16,6 +17,10 @@ export default function Register() {
 
     if (!username.trim()) {
       setToast('请输入用户名')
+      return
+    }
+    if (!nickname.trim()) {
+      setToast('请输入昵称')
       return
     }
     if (!password.trim()) {
@@ -33,7 +38,7 @@ export default function Register() {
 
     setLoading(true)
     try {
-      await register({ username: username.trim(), password })
+      await register({ username: username.trim(), nickname: nickname.trim(), password })
       setToast('注册成功，请登录')
       setTimeout(() => navigate('/login'), 800)
     } catch (err: unknown) {
@@ -76,6 +81,18 @@ export default function Register() {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               autoComplete="username"
+              style={{ borderRadius: 10 }}
+            />
+          </div>
+
+          <div className="input-group">
+            <input
+              className="input-field"
+              type="text"
+              placeholder="请输入昵称（显示名称）"
+              value={nickname}
+              onChange={(e) => setNickname(e.target.value)}
+              maxLength={20}
               style={{ borderRadius: 10 }}
             />
           </div>

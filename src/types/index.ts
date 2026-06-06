@@ -18,6 +18,7 @@ export interface LoginDTO {
 export interface RegisterDTO {
   username: string
   password: string
+  nickname: string
 }
 
 export interface UserUpdateDTO {

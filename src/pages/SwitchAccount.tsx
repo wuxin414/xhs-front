@@ -114,6 +114,7 @@ function switchToAccount(account: Account) {
   localStorage.setItem('token', account.token)
   localStorage.setItem('user', account.user)
   localStorage.setItem(ACTIVE_ACCOUNT_KEY, account.id)
+  window.dispatchEvent(new CustomEvent('userChanged'))
 }
 
 /** 删除指定账号 */
@@ -183,6 +184,7 @@ export default function SwitchAccount() {
   const handleAddAccount = () => {
     localStorage.removeItem('token')
     localStorage.removeItem('user')
+    window.dispatchEvent(new CustomEvent('userChanged'))
     navigate('/login')
   }
 
