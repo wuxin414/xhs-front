@@ -151,7 +151,7 @@ export default function ChatDetail() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', background: '#f0f0f0' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', background: 'var(--body-bg)' }}>
       {toast && <Toast message={toast} onClose={() => setToast('')} />}
 
       {/* 顶部栏 */}
@@ -174,9 +174,9 @@ export default function ChatDetail() {
         ) : (
           <div style={{
             width: 34, height: 34, borderRadius: '50%',
-            background: '#e8e8e8', display: 'flex',
+            background: 'var(--border)', display: 'flex',
             alignItems: 'center', justifyContent: 'center',
-            fontSize: 14, fontWeight: 600, color: '#999',
+            fontSize: 14, fontWeight: 600, color: 'var(--text-secondary)',
           }}>
             {partnerInfo.nickname?.charAt(0)?.toUpperCase() || 'U'}
           </div>
@@ -211,7 +211,7 @@ export default function ChatDetail() {
               {/* 日期分隔 */}
               <div style={{ textAlign: 'center', margin: '10px 0' }}>
                 <span style={{
-                  fontSize: 12, color: '#999', background: '#e8e8e8',
+                  fontSize: 12, color: 'var(--text-secondary)', background: 'var(--border)',
                   padding: '2px 10px', borderRadius: 10,
                 }}>
                   {group.date}
@@ -234,9 +234,9 @@ export default function ChatDetail() {
                     <div style={{
                       width: 34, height: 34, borderRadius: '50%',
                       flexShrink: 0, overflow: 'hidden',
-                      background: '#e8e8e8',
+                      background: 'var(--border)',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: 13, fontWeight: 600, color: '#999',
+                      fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)',
                     }}>
                       {isMe ? (
                         currentUser?.avatar ? (
@@ -285,7 +285,7 @@ export default function ChatDetail() {
 
                     {/* 时间戳 */}
                     <div style={{
-                      fontSize: 10, color: '#bbb',
+                      fontSize: 10, color: 'var(--text-secondary)',
                       alignSelf: 'flex-end',
                       flexShrink: 0,
                       marginBottom: 2,
@@ -326,7 +326,8 @@ export default function ChatDetail() {
             borderRadius: 20,
             fontSize: 14,
             outline: 'none',
-            background: '#f5f5f5',
+            background: 'var(--body-bg)',
+            color: 'var(--text)',
           }}
         />
         <button
@@ -335,7 +336,7 @@ export default function ChatDetail() {
           style={{
             width: 40, height: 40, borderRadius: '50%',
             border: 'none',
-            background: text.trim() ? 'var(--primary)' : '#ccc',
+            background: text.trim() ? 'var(--primary)' : 'var(--border)',
             color: '#fff',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             cursor: text.trim() ? 'pointer' : 'default',

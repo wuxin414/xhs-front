@@ -116,7 +116,7 @@ export default function EditProfile() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f5f5f5', paddingBottom: 40 }}>
+    <div style={{ minHeight: '100vh', background: 'var(--body-bg)', paddingBottom: 40 }}>
       {toast && <Toast message={toast} onClose={() => setToast('')} />}
 
       {/* 隐藏的文件选择 */}
@@ -131,7 +131,7 @@ export default function EditProfile() {
       {/* 头像区域 */}
       <div
         style={{
-          background: '#fff',
+          background: 'var(--white)',
           padding: '24px 16px',
           marginTop: 8,
           display: 'flex',
@@ -147,7 +147,7 @@ export default function EditProfile() {
             borderRadius: '50%',
             cursor: 'pointer',
             position: 'relative',
-            background: '#f0f0f0',
+            background: 'var(--border)',
             overflow: 'hidden',
           }}
         >
@@ -180,7 +180,7 @@ export default function EditProfile() {
               justifyContent: 'center',
               fontSize: 32,
               fontWeight: 600,
-              color: '#bbb',
+              color: 'var(--text-secondary)',
             }}
           >
             {uploading ? (
@@ -215,7 +215,7 @@ export default function EditProfile() {
       </div>
 
       {/* 表单区域 */}
-      <div style={{ background: '#fff', marginTop: 8, padding: '0 16px' }}>
+      <div style={{ background: 'var(--white)', marginTop: 8, padding: '0 16px' }}>
         {/* 昵称 */}
         <div style={{
           display: 'flex',

@@ -226,9 +226,9 @@ export default function Messages() {
                         parent.style.alignItems = 'center'
                         parent.style.justifyContent = 'center'
                         parent.style.fontSize = '15px'
-                        parent.style.color = '#999'
+                        parent.style.color = 'var(--text-secondary)'
                         parent.style.fontWeight = '600'
-                        parent.style.background = '#e8e8e8'
+                        parent.style.background = 'var(--border)'
                         parent.textContent = session.nickname?.charAt(0)?.toUpperCase() || 'U'
                       }
                     }}

@@ -9,7 +9,7 @@ export default function EditProfileLayout() {
         position: 'sticky',
         top: 0,
         zIndex: 100,
-        background: '#fff',
+        background: 'var(--white)',
         borderBottom: '1px solid var(--border)',
         display: 'flex',
         alignItems: 'center',

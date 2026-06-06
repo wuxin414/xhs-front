@@ -80,7 +80,7 @@ export default function FollowList() {
         position: 'sticky',
         top: 0,
         zIndex: 100,
-        background: '#fff',
+        background: 'var(--white)',
         borderBottom: '1px solid var(--border)',
         display: 'flex',
         alignItems: 'center',
@@ -108,7 +108,7 @@ export default function FollowList() {
       </div>
 
       {/* 列表内容 */}
-      <div style={{ background: '#fff', minHeight: 'calc(100vh - 50px)' }}>
+      <div style={{ background: 'var(--white)', minHeight: 'calc(100vh - 50px)' }}>
         {list.length === 0 ? (
           <div style={{
             display: 'flex',
@@ -119,8 +119,8 @@ export default function FollowList() {
             color: 'var(--text-secondary)',
           }}>
             <svg viewBox="0 0 120 110" width="100" height="90" style={{ marginBottom: 16 }}>
-              <circle cx="60" cy="40" r="24" fill="#f0f0f0" stroke="#ddd" strokeWidth="1" />
-              <path d="M30 85c0-16.5 13.5-30 30-30s30 13.5 30 30" fill="#f0f0f0" stroke="#ddd" strokeWidth="1" />
+              <circle cx="60" cy="40" r="24" fill="var(--border)" stroke="var(--border)" strokeWidth="1" />
+              <path d="M30 85c0-16.5 13.5-30 30-30s30 13.5 30 30" fill="var(--border)" stroke="var(--border)" strokeWidth="1" />
             </svg>
             <div style={{ fontSize: 15, marginBottom: 4 }}>
               {isFollowing ? '还没有关注任何人' : '还没有粉丝'}
@@ -138,7 +138,7 @@ export default function FollowList() {
                 display: 'flex',
                 alignItems: 'center',
                 padding: '12px 16px',
-                borderBottom: '1px solid #f5f5f5',
+                borderBottom: '1px solid var(--border)',
                 cursor: 'pointer',
               }}
             >
@@ -150,7 +150,7 @@ export default function FollowList() {
                 overflow: 'hidden',
                 flexShrink: 0,
                 marginRight: 12,
-                background: '#f0f0f0',
+                background: 'var(--border)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -180,7 +180,7 @@ export default function FollowList() {
                     justifyContent: 'center',
                     fontSize: 20,
                     fontWeight: 600,
-                    color: '#bbb',
+                    color: 'var(--text-secondary)',
                   }}
                 >
                   {(user.nickname || 'U')[0].toUpperCase()}
@@ -208,7 +208,7 @@ export default function FollowList() {
                     padding: '6px 12px',
                     borderRadius: 18,
                     border: '1px solid var(--border)',
-                    background: '#fff',
+                    background: 'var(--white)',
                     color: 'var(--text)',
                     fontSize: 13,
                     fontWeight: 500,
@@ -227,7 +227,7 @@ export default function FollowList() {
                     padding: '6px 18px',
                     borderRadius: 18,
                     border: user.followed ? '1px solid var(--border)' : 'none',
-                    background: user.followed ? '#fff' : 'var(--primary)',
+                    background: user.followed ? 'var(--white)' : 'var(--primary)',
                     color: user.followed ? 'var(--text-secondary)' : '#fff',
                     fontSize: 13,
                     fontWeight: 500,

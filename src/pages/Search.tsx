@@ -195,7 +195,7 @@ export default function Search() {
         position: 'sticky',
         top: 'var(--nav-height)',
         zIndex: 10,
-        background: '#fff',
+        background: 'var(--white)',
         padding: '10px 14px',
         display: 'flex',
         alignItems: 'center',
@@ -209,7 +209,7 @@ export default function Search() {
             cursor: 'pointer', flexShrink: 0,
           }}
         >
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#333" strokeWidth="2.5">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--text)" strokeWidth="2.5">
             <polyline points="15 18 9 12 15 6" />
           </svg>
         </div>
@@ -233,9 +233,10 @@ export default function Search() {
               padding: '0 36px 0 14px',
               border: 'none',
               borderRadius: 17,
-              background: '#f5f5f5',
+              background: 'var(--body-bg)',
               fontSize: 14,
-              color: '#333',
+              color: 'var(--text)',
+              outline: 'none',
             }}
           />
           {keyword && (
@@ -248,7 +249,7 @@ export default function Search() {
                 transform: 'translateY(-50%)',
                 width: 20, height: 20,
                 borderRadius: '50%',
-                background: '#ccc',
+                background: 'var(--text-secondary)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 cursor: 'pointer',
               }}
@@ -266,7 +267,7 @@ export default function Search() {
           style={{
             fontSize: 14,
             fontWeight: 600,
-            color: keyword.trim() ? 'var(--primary)' : '#999',
+            color: keyword.trim() ? 'var(--primary)' : 'var(--text-secondary)',
             cursor: keyword.trim() ? 'pointer' : 'default',
             flexShrink: 0,
           }}
@@ -280,7 +281,7 @@ export default function Search() {
         <div style={{
           display: 'flex',
           borderBottom: '1px solid var(--border)',
-          background: '#fff',
+          background: 'var(--white)',
         }}>
           <div
             onClick={() => handleTabChange('notes')}
@@ -327,10 +328,10 @@ export default function Search() {
                 display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                 marginBottom: 14,
               }}>
-                <span style={{ fontSize: 15, fontWeight: 600, color: '#333' }}>搜索历史</span>
+                <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>搜索历史</span>
                 <span
                   onClick={() => { clearHistory(); setHistory([]) }}
-                  style={{ fontSize: 13, color: '#999', cursor: 'pointer' }}
+                  style={{ fontSize: 13, color: 'var(--text-secondary)', cursor: 'pointer' }}
                 >
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" style={{ verticalAlign: -2, marginRight: 2 }}>
                     <polyline points="3 6 5 6 21 6" />
@@ -346,10 +347,10 @@ export default function Search() {
                     onClick={() => handleHistoryClick(kw)}
                     style={{
                       padding: '6px 16px',
-                      background: '#f5f5f5',
+                      background: 'var(--border)',
                       borderRadius: 16,
                       fontSize: 13,
-                      color: '#666',
+                      color: 'var(--text-light)',
                       cursor: 'pointer',
                       maxWidth: '100%',
                       overflow: 'hidden',
@@ -366,7 +367,7 @@ export default function Search() {
 
           {/* 热门搜索 */}
           <div>
-            <div style={{ fontSize: 15, fontWeight: 600, color: '#333', marginBottom: 14 }}>
+            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)', marginBottom: 14 }}>
               热门搜索
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
@@ -376,10 +377,10 @@ export default function Search() {
                   onClick={() => handleHotClick(kw)}
                   style={{
                     padding: '6px 16px',
-                    background: '#f5f5f5',
+                    background: 'var(--border)',
                     borderRadius: 16,
                     fontSize: 13,
-                    color: i < 3 ? 'var(--primary)' : '#666',
+                    color: i < 3 ? 'var(--primary)' : 'var(--text-light)',
                     fontWeight: i < 3 ? 600 : 400,
                     cursor: 'pointer',
                   }}
@@ -411,7 +412,7 @@ export default function Search() {
             <line x1="52" y1="88" x2="68" y2="88" stroke="#e0e0e0" strokeWidth="3" strokeLinecap="round" />
           </svg>
           <p style={{ marginTop: 8 }}>暂无相关笔记</p>
-          <p style={{ fontSize: 12, color: '#bbb', marginTop: 4 }}>换个关键词试试吧</p>
+          <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>换个关键词试试吧</p>
         </div>
       )}
 
@@ -524,7 +525,7 @@ export default function Search() {
             <line x1="52" y1="88" x2="68" y2="88" stroke="#e0e0e0" strokeWidth="3" strokeLinecap="round" />
           </svg>
           <p style={{ marginTop: 8 }}>暂无相关用户</p>
-          <p style={{ fontSize: 12, color: '#bbb', marginTop: 4 }}>换个关键词试试吧</p>
+          <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>换个关键词试试吧</p>
         </div>
       )}
 
@@ -544,7 +545,7 @@ export default function Search() {
                 display: 'flex',
                 alignItems: 'center',
                 padding: '14px 16px',
-                borderBottom: '1px solid #f5f5f5',
+                borderBottom: '1px solid var(--border)',
                 cursor: 'pointer',
               }}
             >
@@ -556,13 +557,13 @@ export default function Search() {
                 overflow: 'hidden',
                 flexShrink: 0,
                 marginRight: 12,
-                background: '#f0f0f0',
+                background: 'var(--border)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontSize: 20,
                 fontWeight: 600,
-                color: '#bbb',
+                color: 'var(--text-secondary)',
               }}>
                 {user.avatar ? (
                   <img
@@ -609,7 +610,7 @@ export default function Search() {
               </div>
 
               {/* 箭头 */}
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#ccc" strokeWidth="2" style={{ flexShrink: 0 }}>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--text-secondary)" strokeWidth="2" style={{ flexShrink: 0 }}>
                 <polyline points="9 18 15 12 9 6" />
               </svg>
             </div>
