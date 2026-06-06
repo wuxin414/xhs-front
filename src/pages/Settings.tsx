@@ -63,7 +63,7 @@ export default function Settings() {
   ]
 
   const items2: SettingItem[] = [
-    { icon: <TrashIcon />, label: '存储空间', badge: '1.43 GB', action: handleDeveloping },
+    { icon: <TrashIcon />, label: '存储空间', badge: '管理存储', action: () => navigate('/settings/storage') },
   ]
 
   const items3: SettingItem[] = [

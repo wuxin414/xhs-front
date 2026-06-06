@@ -401,3 +401,6 @@ export function setPassword(newPassword: string) {
 export function changePassword(oldPassword: string, newPassword: string) {
   return request.put<ApiResponse<void>>('/settings/password/change', { oldPassword, newPassword })
 }
+
+
+

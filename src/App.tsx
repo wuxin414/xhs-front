@@ -15,6 +15,7 @@ import Settings from './pages/Settings'
 import SwitchAccount from './pages/SwitchAccount'
 import AccountSecurity from './pages/AccountSecurity'
 import GeneralSettings from './pages/GeneralSettings'
+import StorageSettings from './pages/StorageSettings'
 import AboutPage from './pages/AboutPage'
 import FollowList from './pages/FollowList'
 import ChatDetail from './pages/ChatDetail'
@@ -39,6 +40,7 @@ function App() {
       <Route path="/settings" element={<Settings />} />
       <Route path="/settings/account" element={<AccountSecurity />} />
       <Route path="/settings/general" element={<GeneralSettings />} />
+      <Route path="/settings/storage" element={<StorageSettings />} />
       <Route path="/settings/about" element={<AboutPage />} />
       <Route path="/switch-account" element={<SwitchAccount />} />
       <Route path="/following" element={<FollowList />} />
