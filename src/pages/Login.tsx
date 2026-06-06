@@ -1,11 +1,12 @@
 import { useState, FormEvent } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, Link, useSearchParams } from 'react-router-dom'
 import { login, getUserInfo } from '../api'
 import { saveCurrentAccount } from './SwitchAccount'
 import Toast from '../components/Toast'
 
 export default function Login() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
@@ -30,7 +31,9 @@ export default function Login() {
       saveCurrentAccount() // 保存到多账号列表
 
       setToast('登录成功')
-      setTimeout(() => navigate('/'), 500)
+      // 登录成功后跳回来源页面，没有则回首页
+      const from = searchParams.get('from')
+      setTimeout(() => navigate(from || '/', { replace: true }), 500)
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : '登录失败'
       setToast(msg)

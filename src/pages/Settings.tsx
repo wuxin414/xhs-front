@@ -21,70 +21,10 @@ const BellIcon = () => (
   </svg>
 )
 
-const LangIcon = () => (
-  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8">
-    <circle cx="12" cy="12" r="10" />
-    <line x1="2" y1="12" x2="22" y2="12" />
-    <path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z" />
-  </svg>
-)
-
-const LockIcon = () => (
-  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8">
-    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-    <path d="M7 11V7a5 5 0 0110 0v4" />
-  </svg>
-)
-
 const TrashIcon = () => (
   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8">
     <polyline points="3 6 5 6 21 6" />
     <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2" />
-  </svg>
-)
-
-const PaletteIcon = () => (
-  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8">
-    <path d="M12 2a10 10 0 1010 10c0-5.52-4.48-10-10-10z" />
-    <circle cx="8.5" cy="14.5" r="1.5" />
-    <circle cx="13" cy="11" r="1.5" />
-    <circle cx="16" cy="7" r="1.5" />
-  </svg>
-)
-
-const MapPinIcon = () => (
-  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8">
-    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" />
-    <circle cx="12" cy="10" r="3" />
-  </svg>
-)
-
-const GridIcon = () => (
-  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8">
-    <rect x="3" y="3" width="7" height="7" rx="1"/>
-    <rect x="14" y="3" width="7" height="7" rx="1"/>
-    <rect x="3" y="14" width="7" height="7" rx="1"/>
-    <rect x="14" y="14" width="7" height="7" rx="1"/>
-  </svg>
-)
-
-const UmbrellaIcon = () => (
-  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8">
-    <path d="M23 12a11.05 11.05 0 00-22 0zm-5 5a2 2 0 11-4 0" />
-  </svg>
-)
-
-const FlaskIcon = () => (
-  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8">
-    <path d="M9 3h6v6l5 9H4l5-9V3z" />
-    <line x1="9" y1="3" x2="15" y2="3" />
-  </svg>
-)
-
-const HeadsetIcon = () => (
-  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8">
-    <path d="M3 18v-6a9 9 0 0118 0v6" />
-    <path d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z" />
   </svg>
 )
 
@@ -117,25 +57,17 @@ export default function Settings() {
   }
 
   const items: SettingItem[] = [
-    { icon: <UserIcon />, label: '账号与安全', action: handleDeveloping },
-    { icon: <SettingsIcon />, label: '通用设置', action: handleDeveloping },
+    { icon: <UserIcon />, label: '账号与安全', action: () => navigate('/settings/account') },
+    { icon: <SettingsIcon />, label: '通用设置', action: () => navigate('/settings/general') },
     { icon: <BellIcon />, label: '通知设置', action: handleDeveloping },
-    { icon: <LangIcon />, label: '多语言和翻译', action: handleDeveloping },
-    { icon: <LockIcon />, label: '隐私设置', action: handleDeveloping },
   ]
 
   const items2: SettingItem[] = [
     { icon: <TrashIcon />, label: '存储空间', badge: '1.43 GB', action: handleDeveloping },
-    { icon: <PaletteIcon />, label: '内容偏好调节', action: handleDeveloping },
-    { icon: <MapPinIcon />, label: '收货地址', action: handleDeveloping },
-    { icon: <GridIcon />, label: '添加小组件', action: handleDeveloping },
-    { icon: <UmbrellaIcon />, label: '未成年人模式', badge: '未开启', action: handleDeveloping },
   ]
 
   const items3: SettingItem[] = [
-    { icon: <FlaskIcon />, label: '新功能体验', action: handleDeveloping },
-    { icon: <HeadsetIcon />, label: '帮助与客服', action: handleDeveloping },
-    { icon: <InfoIcon />, label: '关于小红书', action: handleDeveloping },
+    { icon: <InfoIcon />, label: '关于小红书', action: () => navigate('/settings/about') },
   ]
 
   const renderItem = (item: SettingItem) => (
@@ -200,14 +132,6 @@ export default function Settings() {
         <button className="settings-btn-text" onClick={() => navigate('/switch-account')}>切换账号</button>
         <div className="settings-divider" />
         <button className="settings-btn-text settings-btn-danger" onClick={handleLogout}>退出登录</button>
-      </div>
-
-      {/* 协议链接 */}
-      <div className="settings-footer">
-        <a href="#" className="settings-link">《个人信息收集清单》</a>
-        <a href="#" className="settings-link">《第三方信息共享清单》</a>
-        <a href="#" className="settings-link">《小红书用户服务协议》</a>
-        <a href="#" className="settings-link">《小红书用户隐私政策》</a>
       </div>
 
       {/* 开发中提示 Toast */}

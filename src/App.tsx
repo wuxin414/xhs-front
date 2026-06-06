@@ -13,6 +13,9 @@ import Search from './pages/Search'
 import Market from './pages/Market'
 import Settings from './pages/Settings'
 import SwitchAccount from './pages/SwitchAccount'
+import AccountSecurity from './pages/AccountSecurity'
+import GeneralSettings from './pages/GeneralSettings'
+import AboutPage from './pages/AboutPage'
 import FollowList from './pages/FollowList'
 import ChatDetail from './pages/ChatDetail'
 
@@ -34,6 +37,9 @@ function App() {
       {/* 编辑资料/设置页面有自定义顶部栏，不在 Layout 中 */}
       <Route path="/edit-profile" element={<EditProfileLayout />} />
       <Route path="/settings" element={<Settings />} />
+      <Route path="/settings/account" element={<AccountSecurity />} />
+      <Route path="/settings/general" element={<GeneralSettings />} />
+      <Route path="/settings/about" element={<AboutPage />} />
       <Route path="/switch-account" element={<SwitchAccount />} />
       <Route path="/following" element={<FollowList />} />
       <Route path="/followers" element={<FollowList />} />

@@ -335,3 +335,52 @@ export function getNotificationList(type = 0) {
 export function markNotificationsRead(type: number) {
   return request.post<ApiResponse<null>>(`/notification/read/${type}`)
 }
+
+// ==================== 设置模块 ====================
+
+/** 获取用户设置（字体大小、深色模式等） */
+export function getSettings() {
+  return request.get<ApiResponse<any>>('/settings')
+}
+
+/** 更新用户设置 */
+export function updateSettings(data: Record<string, any>) {
+  return request.put<ApiResponse<any>>('/settings', data)
+}
+
+/** 获取第三方绑定账号列表 */
+export function getBindAccounts() {
+  return request.get<ApiResponse<any[]>>('/settings/bind-accounts')
+}
+
+/** 绑定第三方账号 */
+export function bindAccount(data: { bindType: string; openId: string; nickname: string; avatar: string }) {
+  return request.post<ApiResponse<any>>('/settings/bind-account', data)
+}
+
+/** 解绑第三方账号 */
+export function unbindAccount(bindType: number) {
+  return request.delete<ApiResponse<void>>(`/settings/bind-account/${bindType}`)
+}
+
+/** 获取登录设备列表 */
+export function getDevices() {
+  return request.get<ApiResponse<any[]>>('/settings/devices')
+}
+
+/** 记录当前登录设备 */
+export function recordDevice(deviceName: string, deviceInfo?: string) {
+  const data: any = { deviceName }
+  if (deviceInfo) data.deviceInfo = deviceInfo
+  return request.post<ApiResponse<any>>('/settings/device', data)
+}
+
+/** 移除登录设备 */
+export function removeDevice(deviceId: number) {
+  return request.delete<ApiResponse<void>>(`/settings/device/${deviceId}`)
+}
+
+/** 注销账号 */
+export function deleteAccount() {
+  return request.delete<ApiResponse<void>>('/settings/account')
+}
