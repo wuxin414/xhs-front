@@ -1,4 +1,4 @@
-import { useNavigate, useLocation } from 'react-router-dom'
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import type { User } from '../types'
 import { getImageUrl } from '../api'
@@ -14,10 +14,13 @@ const SearchIcon = () => (
 export default function Navbar() {
   const navigate = useNavigate()
   const location = useLocation()
+  const [searchParams] = useSearchParams()
   const [user, setUser] = useState<User | null>(null)
 
   // 首页才显示搜索栏和Tab，其他页面不显示
   const isHomePage = location.pathname === '/'
+  // 从 URL 参数读取当前 tab，默认 discover
+  const activeTab = searchParams.get('tab') || 'discover'
 
   useEffect(() => {
     const stored = localStorage.getItem('user')
@@ -162,7 +165,7 @@ export default function Navbar() {
         )}
       </nav>
 
-      {/* 首页 Tab 栏：关注 / 发现 / 同城 - 完美居中修复 */}
+      {/* 首页 Tab 栏：关注 / 发现 */}
       {isHomePage && (
         <div
           className="tab-nav"
@@ -174,44 +177,36 @@ export default function Navbar() {
             borderBottom: '1px solid var(--border)',
           }}
         >
-          {/* 内部容器：用 margin: 0 auto 强制居中 */}
           <div style={{ display: 'flex', width: 'fit-content', margin: '0 auto' }}>
             <div
               className="tab-item"
+              onClick={() => navigate('/?tab=following')}
               style={{
                 flexShrink: 0,
                 padding: '10px 16px',
                 fontSize: '0.933rem',
-                color: 'var(--text-secondary)',
                 cursor: 'pointer',
+                color: activeTab === 'following' ? 'var(--text)' : 'var(--text-secondary)',
+                fontWeight: activeTab === 'following' ? 600 : 400,
+                borderBottom: activeTab === 'following' ? '2px solid var(--primary)' : '2px solid transparent',
               }}
             >
               关注
             </div>
             <div
-              className="tab-item active"
+              className="tab-item"
+              onClick={() => navigate('/?tab=discover')}
               style={{
                 flexShrink: 0,
                 padding: '10px 16px',
                 fontSize: '0.933rem',
-                color: 'var(--text)',
-                fontWeight: 600,
-                borderBottom: '2px solid var(--primary)',
+                cursor: 'pointer',
+                color: activeTab === 'discover' ? 'var(--text)' : 'var(--text-secondary)',
+                fontWeight: activeTab === 'discover' ? 600 : 400,
+                borderBottom: activeTab === 'discover' ? '2px solid var(--primary)' : '2px solid transparent',
               }}
             >
               发现
-            </div>
-            <div
-              className="tab-item"
-              style={{
-                flexShrink: 0,
-                padding: '10px 16px',
-                fontSize: '0.933rem',
-                color: 'var(--text-secondary)',
-                cursor: 'pointer',
-              }}
-            >
-              同城
             </div>
           </div>
         </div>

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { getNoteList, getImageUrl, toggleFavorite, getFavoriteStatus, toggleLike, getLikeStatus } from '../api'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { getNoteList, getFollowingNotes, getImageUrl, toggleFavorite, getFavoriteStatus, toggleLike, getLikeStatus } from '../api'
 import type { Note } from '../types'
 
 // 点赞心形图标
@@ -19,6 +19,8 @@ const StarIcon = ({ filled }: { filled: boolean }) => (
 
 export default function Home() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const tab = searchParams.get('tab') || 'discover' // discover | following
   const [notes, setNotes] = useState<Note[]>([])
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
@@ -36,20 +38,34 @@ export default function Home() {
   const hasMoreRef = useRef(hasMore)
   const loadingMoreRef = useRef(loadingMore)
   const isFetchingRef = useRef(false)
+  const tabRef = useRef(tab)
 
   useEffect(() => { pageRef.current = page }, [page])
   useEffect(() => { hasMoreRef.current = hasMore }, [hasMore])
   useEffect(() => { loadingMoreRef.current = loadingMore }, [loadingMore])
+  useEffect(() => { tabRef.current = tab }, [tab])
 
   useEffect(() => {
+    // 未登录点击"关注"标签时，跳转到登录页
+    if (tab === 'following' && !isLoggedIn) {
+      navigate('/login?from=' + encodeURIComponent('/?tab=following'), { replace: true })
+      return
+    }
+    // tab 切换时重置列表
+    setNotes([])
+    setPage(1)
+    setHasMore(true)
+    setLoading(true)
+    setLoadingMore(false)
     fetchNotes(1)
-  }, [])
+  }, [tab])
 
   const fetchNotes = useCallback(async (p: number) => {
     if (isFetchingRef.current) return
     isFetchingRef.current = true
     try {
-      const res = await getNoteList(p, 10)
+      const isFollowing = tabRef.current === 'following'
+      const res = isFollowing ? await getFollowingNotes(p, 10) : await getNoteList(p, 10)
       const { total: t, list } = res.data.data
       setTotal(t)
       if (p === 1) {
@@ -270,7 +286,7 @@ export default function Home() {
           <circle cx="72" cy="92" r="3" fill="#ddd" />
           <circle cx="82" cy="92" r="3" fill="#ddd" />
         </svg>
-        <p>还没有笔记，快来发布第一篇吧！</p>
+        <p>{tab === 'following' ? '还没有关注笔记，关注你喜欢的创作者吧' : '还没有笔记，快来发布第一篇吧！'}</p>
       </div>
     )
   }

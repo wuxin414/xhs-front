@@ -84,6 +84,14 @@ export function getNoteList(page = 1, size = 10) {
   })
 }
 
+/** 关注用户的笔记分页列表 */
+export function getFollowingNotes(page = 1, size = 10) {
+  return request.get<ApiResponse<PageResult<Note>>>('/note/following', {
+    params: { page, size },
+  })
+}
+
+
 /** 笔记详情 */
 export function getNoteDetail(id: number) {
   return request.get<ApiResponse<Note>>(`/note/detail/${id}`)
